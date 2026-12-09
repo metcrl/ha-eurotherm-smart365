@@ -62,10 +62,7 @@ async def test_setup_discovers_rooms(hass: HomeAssistant, device: FakeSmart365) 
     assert state.state == HVACMode.AUTO
     assert state.attributes["current_temperature"] == 19.0
     assert state.attributes["temperature"] == 20.0
-    assert hass.states.get("sensor.eurotherm_smart365_outdoor_temperature") or any(
-        s.attributes.get("unit_of_measurement") == "°C" and "outdoor" in s.entity_id
-        for s in hass.states.async_all("sensor")
-    )
+    assert hass.states.get("sensor.smartcomfort_365_outdoor_temperature").state == "12.0"
     assert hass.states.get("select.zona_1_mode").state == "home"
     # Temperature-only sensors: no humidity entities
     assert not [s for s in hass.states.async_entity_ids("sensor") if "humidity" in s]
