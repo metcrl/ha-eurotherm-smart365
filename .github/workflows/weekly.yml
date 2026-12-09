@@ -11,6 +11,9 @@ on:
 env:
   BRANCH: feat/v0.2-ha-2026.11
 
+permissions:
+  contents: read
+
 jobs:
   hassfest:
     runs-on: ubuntu-latest
