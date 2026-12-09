@@ -6,6 +6,7 @@ Questa versione richiede Home Assistant 2026.11 o successivo. La versione 0.1.1 
 
 ### Cosa cambia per chi la usa
 
+- Il pulsante "Scarica dati diagnostici" della pagina dell'integrazione restituisce la configurazione trovata e i valori grezzi dei registri del pannello, senza l'indirizzo IP. Serve per segnalare problemi.
 - Le stanze si possono spegnere da Home Assistant. Il pannello non permette di spegnere una singola stanza via Modbus, quindi `Spento` mette la stanza in manuale a 5 °C in riscaldamento o a 35 °C in raffrescamento. Riaccendendola torna l'ultima temperatura manuale, oppure 20 °C o 25 °C se non è nota.
 - Quando cambia la stagione, le stanze spente restano spente: la temperatura passa da 5 °C a 35 °C, o il contrario. Funziona se la stagione cambia da Home Assistant, dal pannello o dall'app, anche mentre Home Assistant è spento.
 - Se il pannello ignora una modifica, Home Assistant mostra un errore invece di far finta che sia andata a buon fine. Gli utenti lo hanno segnalato per lo spegnimento di zona e per il boost aria dopo l'aggiornamento 2024 dell'app.
@@ -38,7 +39,7 @@ Questa versione richiede Home Assistant 2026.11 o successivo. La versione 0.1.1 
 - Il codice usa solo le API di Home Assistant 2026.11: proprietà `native_*` del termostato e `via_device_id` per collegare i dispositivi. Le vecchie verranno rimosse in 2027.8 e 2027.11.
 - I test usano il pacchetto ufficiale `pytest-homeassistant`, che ha sostituito `pytest-homeassistant-custom-component`. La CI li esegue con Python 3.14 sulla versione minima (2026.11.0) e sull'ultima.
 - I test falliscono se Home Assistant segnala che l'integrazione usa un'API deprecata: HA lo scrive solo nel log, quindi prima passavano lo stesso. La CI pubblica il riepilogo di pytest e la versione di HA come annotazione.
-- `tests/dump_panel.py` salva i registri di un pannello reale, per provare l'integrazione sui dati veri.
+- I dati diagnostici scaricabili da Home Assistant contengono tutti i registri del pannello, comprese le tabelle zona della Rev.06. Salvando la parte `registers` in `tests/fixtures/real_panel.json`, i test girano sui dati di un pannello vero.
 
 ## 0.1.1
 

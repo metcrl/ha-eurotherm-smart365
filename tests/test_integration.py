@@ -291,7 +291,7 @@ async def test_module_type(hass: HomeAssistant, device: FakeSmart365) -> None:
 REAL_PANEL = Path(__file__).parent / "fixtures" / "real_panel.json"
 
 
-@pytest.mark.skipif(not REAL_PANEL.exists(), reason="no dump: run tests/dump_panel.py")
+@pytest.mark.skipif(not REAL_PANEL.exists(), reason="no dump: save the diagnostics 'registers' here")
 async def test_real_panel_dump(hass: HomeAssistant, socket_enabled) -> None:
     """Addresses checked against a real panel, not against our reading of the manual."""
     registers = {int(a): v for a, v in json.loads(REAL_PANEL.read_text()).items()}
@@ -400,3 +400,18 @@ async def test_no_season_guess_without_zone(hass: HomeAssistant, device: FakeSma
         )
     assert err.value.translation_key == "zone_unavailable"
     assert device.writes == []
+
+
+async def test_diagnostics(hass: HomeAssistant, device: FakeSmart365) -> None:
+    from custom_components.eurotherm_smart365.diagnostics import (
+        async_get_config_entry_diagnostics,
+    )
+
+    entry = await setup(hass, device)
+    data = await async_get_config_entry_diagnostics(hass, entry)
+    assert data["entry"][CONF_HOST] == "**REDACTED**"
+    assert len(data["topology"]["rooms"]) == 6
+    assert data["registers"]["1145"] == 300  # module 1 flow setpoint
+    assert "1200" in data["registers"] and "480" not in data["registers"]
+    assert data["error"] is None
+    json.dumps(data)  # HA serialises it as JSON

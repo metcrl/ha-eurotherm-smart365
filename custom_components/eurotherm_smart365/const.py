@@ -93,6 +93,20 @@ ROOM_MODE_NAMES = {
 # break the 130 offset (490, 620, 750, 880, 1010). We follow the offset, as Rev.05
 # does, and discovery warns when the Zone ID register does not match.
 
+# Register blocks in the diagnostics dump: every address used here plus the zone
+# tables printed in Rev.06, to settle which zone formula is right on real panels.
+DUMP_BLOCKS = (
+    [(50, 10)]
+    + [(REG_ZONE_BASE + ZONE_OFFSET * zone, ZONE_BLOCK_LEN) for zone in range(MAX_ZONES)]
+    + [(address, ZONE_BLOCK_LEN) for address in (480, 510, 640, 770, 900)]
+    + [(REG_MODULE_BASE + MODULE_OFFSET * module, MODULE_BLOCK_LEN) for module in range(MAX_MODULES)]
+    + [
+        (REG_ROOM_BASE + ROOM_OFFSET * room + MODULE_OFFSET * module, ROOM_BLOCK_LEN)
+        for module in range(MAX_MODULES)
+        for room in range(ROOMS_PER_MODULE)
+    ]
+)
+
 # Sensor error bit mask (register x204)
 ERR_DISCONNECTED = 1
 ERR_CONDENSATION = 8
