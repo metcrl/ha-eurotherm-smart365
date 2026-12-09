@@ -135,6 +135,9 @@
     },
     "write_rejected": {
       "message": "The panel refused the change. It may not be allowed in the current mode or by this panel software version. (Register {address}: sent {value}, now reads {actual}.)"
+    },
+    "zone_unavailable": {
+      "message": "The zone of this room cannot be read right now, so its season is unknown. Try again in a minute."
     }
   }
 }

@@ -35,6 +35,7 @@ class FakeSmart365:
         self.writes: list[tuple[int, int]] = []
         self.ignore_writes: set[int] = set()  # registers that silently refuse writes
         self.malformed_next = False  # answer the next request with a broken frame
+        self.stale_next = False  # send a late reply to an older request before the real one
         self.server: asyncio.base_events.Server | None = None
         self.port = 0
 
@@ -62,6 +63,11 @@ class FakeSmart365:
         if self.malformed_next:
             self.malformed_next = False
             return struct.pack(">HHHB", tid, pid, 1, unit)  # length 1: no function code
+        if self.stale_next:
+            self.stale_next = False
+            # A one-register read answer (999) carrying the previous transaction id
+            stale = struct.pack(">HHHBBBH", (tid - 1) & 0xFFFF, pid, 5, unit, 0x03, 2, 999)
+            return stale + self._reply(tid, pid, unit, pdu)
         fc = pdu[0]
         if fc == 0x03:
             address, count = struct.unpack(">HH", pdu[1:5])
@@ -72,10 +78,13 @@ class FakeSmart365:
                 body = bytes([0x03, count * 2]) + struct.pack(f">{count}H", *values)
         elif fc == 0x06:
             address, value = struct.unpack(">HH", pdu[1:5])
-            if address not in self.ignore_writes:
-                self.registers[address] = value
-            self.writes.append((address, value))
-            body = pdu
+            if address not in self.registers:
+                body = bytes([0x86, 0x02])
+            else:
+                if address not in self.ignore_writes:
+                    self.registers[address] = value
+                self.writes.append((address, value))
+                body = pdu
         else:
             body = bytes([fc | 0x80, 0x01])
         return struct.pack(">HHHB", tid, pid, len(body) + 1, unit) + body

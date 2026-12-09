@@ -12,9 +12,11 @@ from homeassistant.components.climate import (
 )
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
+    DOMAIN,
     OPERATIVE_COOLING,
     OPERATIVE_HEATING,
     ROOM_HUMIDITY,
@@ -161,6 +163,9 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
         await self.async_set_hvac_mode(HVACMode.OFF)
 
     async def _async_set_manual(self, temperature: float | None) -> None:
+        if self.zone_regs is None:
+            # Without the zone the season is unknown: OFF could mean cooling to 5 °C.
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="zone_unavailable")
         if temperature is not None:
             if temperature != self._setback:
                 self._last_manual = temperature

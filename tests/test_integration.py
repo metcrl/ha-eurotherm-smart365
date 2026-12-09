@@ -354,3 +354,52 @@ async def test_remove_only_stale_devices(hass: HomeAssistant, device: FakeSmart3
     )
     assert not await async_remove_config_entry_device(hass, entry, live)
     assert await async_remove_config_entry_device(hass, entry, stale)
+
+
+async def test_stale_response_is_discarded(device: FakeSmart365) -> None:
+    client = Smart365Client("127.0.0.1", device.port, 1)
+    try:
+        device.stale_next = True
+        # The late answer (999) to an older request must not be taken for this one.
+        assert await client.read_registers(58, 1) == [120]
+    finally:
+        await client.close()
+
+
+async def test_write_error_raises(hass: HomeAssistant, device: FakeSmart365) -> None:
+    await setup(hass, device)
+    del device.registers[1210]  # the panel answers this write with a Modbus exception
+    with pytest.raises(HomeAssistantError) as err:
+        await hass.services.async_call(
+            "climate", "set_temperature",
+            {"entity_id": "climate.stanza_1", "temperature": 21}, blocking=True,
+        )
+    assert err.value.translation_key == "write_failed"
+
+
+async def test_unreadable_zone_and_module_do_not_stop_setup(
+    hass: HomeAssistant, device: FakeSmart365
+) -> None:
+    device.registers[59] = 2  # zone 2 (registers 230..235) does not answer
+    for address in range(1140, 1147):
+        del device.registers[address]  # nor does module 1
+    entry = await setup(hass, device)
+    assert entry.state.name == "LOADED"
+    assert len(hass.states.async_entity_ids("climate")) == 6
+    assert hass.states.get("select.zona_1_mode").state == "home"
+    assert hass.states.get("select.zona_2_mode").state == "unavailable"
+
+
+async def test_no_season_guess_without_zone(hass: HomeAssistant, device: FakeSmart365) -> None:
+    entry = await setup(hass, device)
+    for address in range(100, 106):
+        del device.registers[address]
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    with pytest.raises(HomeAssistantError) as err:
+        await hass.services.async_call(
+            "climate", "set_hvac_mode",
+            {"entity_id": "climate.stanza_1", "hvac_mode": "off"}, blocking=True,
+        )
+    assert err.value.translation_key == "zone_unavailable"
+    assert device.writes == []

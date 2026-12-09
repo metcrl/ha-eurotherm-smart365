@@ -207,21 +207,31 @@ async def discover(client: Smart365Client) -> Topology:
 
     modules: set[int] = set()
     for zone in topology.zones:
-        zone_id = (await client.read_registers(zone_address(zone, ZONE_ID), 1))[0]
+        try:
+            zone_id = (await client.read_registers(zone_address(zone, ZONE_ID), 1))[0]
+            bitmap = (await client.read_registers(zone_address(zone, ZONE_MODULE_BITMAP), 1))[0]
+        except Smart365ModbusException as err:
+            # Zones 4+ may sit elsewhere (see the Rev.06 note in const.py): keep the others.
+            _LOGGER.warning("Zone %s: registers not readable, address formula may be wrong: %s",
+                            zone, err)
+            continue
         if zone_id != zone:
             _LOGGER.warning(
                 "Zone %s: register %s holds Zone ID %s, the address formula may be wrong",
                 zone, zone_address(zone, ZONE_ID), zone_id,
             )
-        bitmap = (await client.read_registers(zone_address(zone, ZONE_MODULE_BITMAP), 1))[0]
         modules.update(m for m in range(MAX_MODULES) if bitmap & (1 << m))
     if not modules:
         modules = {0}
     topology.modules = sorted(modules)
 
     for module in topology.modules:
-        info = await client.read_registers(module_address(module), MODULE_BLOCK_LEN)
-        num_sensors = info[MODULE_NUM_SENSORS]
+        try:
+            info = await client.read_registers(module_address(module), MODULE_BLOCK_LEN)
+            num_sensors = info[MODULE_NUM_SENSORS]
+        except Smart365ModbusException as err:
+            _LOGGER.warning("Module %s: registers not readable: %s", module, err)
+            num_sensors = 0  # rooms are still found by their sensor type
         readable: dict[int, list[int]] = {}
         for index in range(ROOMS_PER_MODULE):
             try:
