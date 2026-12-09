@@ -14,6 +14,7 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     MAX_MODULES,
+    MAX_ZONES,
     MODULE_BLOCK_LEN,
     MODULE_NUM_SENSORS,
     REG_NUM_ZONES,
@@ -22,7 +23,6 @@ from .const import (
     ROOM_MANUAL_TEMP,
     ROOM_MODE,
     ROOM_MODE_MANUAL,
-    ROOM_TARGET_TEMP,
     SETBACK,
     ROOM_BLOCK_LEN,
     ROOM_SENSOR_TYPE,
@@ -137,38 +137,31 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
                 )
         except Smart365Error as err:
             raise UpdateFailed(str(err)) from err
-        if self.data is not None:
-            await self._keep_off_rooms_off(self.data, data)
+        await self._keep_off_rooms_off(data)
         return data
 
-    async def _keep_off_rooms_off(self, old: Smart365Data, new: Smart365Data) -> None:
-        """Move rooms emulating OFF to the new season's OFF temperature.
+    async def _keep_off_rooms_off(self, data: Smart365Data) -> None:
+        """Move rooms emulating OFF to the current season's OFF temperature.
 
         Otherwise, after a season change made anywhere (HA, panel, app), a room
         left at 5 °C would be cooled to 5 °C, or one at 35 °C heated to 35 °C.
+        Checked on every poll, so a change made while HA was down is caught too.
         """
-        for zone, regs in new.zones.items():
-            before = old.zones.get(zone)
-            if before is None or before[ZONE_OPERATIVE_MODE] == regs[ZONE_OPERATIVE_MODE]:
+        for room in self.topology.rooms:
+            zone_regs = data.zones.get(room.zone)
+            room_regs = data.rooms.get(room.key)
+            if zone_regs is None or room_regs is None or room_regs[ROOM_MODE] != ROOM_MODE_MANUAL:
                 continue
-            old_setback = SETBACK.get(before[ZONE_OPERATIVE_MODE])
-            new_setback = SETBACK.get(regs[ZONE_OPERATIVE_MODE])
-            for room in self.topology.rooms:
-                room_regs = old.rooms.get(room.key)
-                if (
-                    room.zone != zone
-                    or new_setback is None
-                    or room_regs is None
-                    or room_regs[ROOM_MODE] != ROOM_MODE_MANUAL
-                    or to_temperature(room_regs[ROOM_TARGET_TEMP]) != old_setback
-                ):
-                    continue
-                address = room_address(room.module, room.index, ROOM_MANUAL_TEMP)
-                try:
-                    await self.client_write(address, from_temperature(new_setback))
-                except HomeAssistantError as err:
-                    _LOGGER.warning("Room %s: cannot keep it off after the season change: %s",
-                                    room.number, err)
+            setback = SETBACK.get(zone_regs[ZONE_OPERATIVE_MODE])
+            manual = to_temperature(room_regs[ROOM_MANUAL_TEMP])
+            if setback is None or manual == setback or manual not in SETBACK.values():
+                continue
+            address = room_address(room.module, room.index, ROOM_MANUAL_TEMP)
+            try:
+                await self.client_write(address, from_temperature(setback))
+            except HomeAssistantError as err:
+                _LOGGER.warning("Room %s: cannot keep it off after the season change: %s",
+                                room.number, err)
 
     async def _read_block(self, store: dict, key: object, address: int, count: int) -> None:
         """Read a block; a Modbus exception only makes that block unavailable."""
@@ -210,7 +203,7 @@ async def discover(client: Smart365Client) -> Topology:
     """Find zones, modules and rooms configured on the system."""
     topology = Topology()
     num_zones = (await client.read_registers(REG_NUM_ZONES, 1))[0]
-    topology.zones = list(range(max(num_zones, 1)))
+    topology.zones = list(range(min(max(num_zones, 1), MAX_ZONES)))
 
     modules: set[int] = set()
     for zone in topology.zones:
@@ -229,22 +222,25 @@ async def discover(client: Smart365Client) -> Topology:
     for module in topology.modules:
         info = await client.read_registers(module_address(module), MODULE_BLOCK_LEN)
         num_sensors = info[MODULE_NUM_SENSORS]
-        found: list[Room] = []
+        readable: dict[int, list[int]] = {}
         for index in range(ROOMS_PER_MODULE):
             try:
-                regs = await client.read_registers(room_address(module, index), ROOM_BLOCK_LEN)
+                readable[index] = await client.read_registers(
+                    room_address(module, index), ROOM_BLOCK_LEN
+                )
             except Smart365ModbusException:
                 continue
-            if regs[ROOM_SENSOR_TYPE] != 0:
-                found.append(
-                    Room(module, index, regs[ROOM_ZONE_ID], regs[ROOM_SENSOR_TYPE])
-                )
+        found = [
+            Room(module, index, regs[ROOM_ZONE_ID], regs[ROOM_SENSOR_TYPE])
+            for index, regs in readable.items()
+            if regs[ROOM_SENSOR_TYPE] != 0
+        ]
         if not found:
             # Fall back on the sensor count when sensor types are not reported.
-            for index in range(min(num_sensors, ROOMS_PER_MODULE)):
-                regs = await client.read_registers(room_address(module, index), ROOM_BLOCK_LEN)
-                found.append(
-                    Room(module, index, regs[ROOM_ZONE_ID], regs[ROOM_SENSOR_TYPE])
-                )
+            found = [
+                Room(module, index, regs[ROOM_ZONE_ID], regs[ROOM_SENSOR_TYPE])
+                for index, regs in readable.items()
+                if index < num_sensors
+            ]
         topology.rooms.extend(found)
     return topology

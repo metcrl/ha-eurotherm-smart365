@@ -26,6 +26,7 @@ REG_OUTDOOR_TEMP = 58
 REG_NUM_ZONES = 59
 
 # Zone registers (zone n is at offset ZONE_OFFSET * n)
+MAX_ZONES = 8
 REG_ZONE_BASE = 100
 ZONE_OFFSET = 130
 ZONE_BLOCK_LEN = 6  # 100..105

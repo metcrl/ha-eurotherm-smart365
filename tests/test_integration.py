@@ -8,7 +8,7 @@ from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.eurotherm_smart365.const import CONF_UNIT_ID, DOMAIN
@@ -314,3 +314,43 @@ async def test_real_panel_dump(hass: HomeAssistant, socket_enabled) -> None:
         ]
     finally:
         await device.stop()
+
+
+async def test_season_changed_while_ha_was_down(hass: HomeAssistant, device: FakeSmart365) -> None:
+    device.registers[101] = 0  # already cooling when HA starts
+    device.registers[1209] = 2  # stanza 1 still in manual at the heating OFF temperature
+    device.registers[1208] = device.registers[1210] = 50
+    await setup(hass, device)
+    assert device.writes == [(1210, 350)]
+
+
+async def test_zone_count_is_capped(hass: HomeAssistant, device: FakeSmart365) -> None:
+    device.registers[59] = 500  # garbage: Rev.06 has at most 8 zones
+    for zone in range(1, 8):
+        base = 100 + 130 * zone
+        device.registers.update({base: zone, base + 1: 1, base + 2: 0, base + 3: 0,
+                                 base + 4: 1, base + 5: 0})
+    await setup(hass, device)
+    assert len([e for e in hass.states.async_entity_ids("select") if e.endswith("_mode")]) == 8
+
+
+async def test_fallback_skips_unreadable_room(hass: HomeAssistant, device: FakeSmart365) -> None:
+    for room in range(6):
+        device.registers[1203 + 400 * room] = 0  # sensor types not reported
+    for address in range(1200 + 400 * 3, 1200 + 400 * 3 + 11):
+        del device.registers[address]
+    await setup(hass, device)
+    assert len(hass.states.async_entity_ids("climate")) == 5
+
+
+async def test_remove_only_stale_devices(hass: HomeAssistant, device: FakeSmart365) -> None:
+    from custom_components.eurotherm_smart365 import async_remove_config_entry_device
+
+    entry = await setup(hass, device)
+    registry = dr.async_get(hass)
+    live = registry.async_get_device(identifiers={(DOMAIN, "65538_room0_0")})
+    stale = registry.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, "65538_room0_7")}
+    )
+    assert not await async_remove_config_entry_device(hass, entry, live)
+    assert await async_remove_config_entry_device(hass, entry, stale)
