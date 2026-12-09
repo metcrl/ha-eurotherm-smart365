@@ -8,6 +8,7 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
@@ -72,6 +73,8 @@ class Topology:
     zones: list[int] = field(default_factory=list)
     modules: list[int] = field(default_factory=list)
     rooms: list[Room] = field(default_factory=list)
+    # Zones not found at the expected address: reported in Repairs
+    bad_zones: list[int] = field(default_factory=list)
 
 
 @dataclass
@@ -110,6 +113,19 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
         except Smart365Error as err:
             raise UpdateFailed(f"Discovery failed: {err}") from err
         _LOGGER.debug("Discovered topology: %s", self.topology)
+        issue_id = f"zone_address_{self.config_entry.entry_id}"
+        if self.topology.bad_zones:
+            ir.async_create_issue(
+                self.hass, DOMAIN, issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="zone_address",
+                translation_placeholders={
+                    "zones": ", ".join(str(zone + 1) for zone in self.topology.bad_zones)
+                },
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
         # shortcut: unique_id uses registers 50-51, while Rev.06 suggests 51 (high) and 52 (low).
         # Logged to check on a real panel before changing it (that needs an entry migration).
         try:
@@ -214,8 +230,10 @@ async def discover(client: Smart365Client) -> Topology:
             # Zones 4+ may sit elsewhere (see the Rev.06 note in const.py): keep the others.
             _LOGGER.warning("Zone %s: registers not readable, address formula may be wrong: %s",
                             zone, err)
+            topology.bad_zones.append(zone)
             continue
         if zone_id != zone:
+            topology.bad_zones.append(zone)
             _LOGGER.warning(
                 "Zone %s: register %s holds Zone ID %s, the address formula may be wrong",
                 zone, zone_address(zone, ZONE_ID), zone_id,

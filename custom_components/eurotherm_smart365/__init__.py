@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
 
 from .const import CONF_UNIT_ID, DOMAIN, MANUFACTURER, MODEL
 from .coordinator import Smart365ConfigEntry, Smart365Coordinator
@@ -64,6 +64,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: Smart365ConfigEntry) ->
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         await entry.runtime_data.client.close()
+        # Discovery runs again on the next setup and recreates it if still true.
+        ir.async_delete_issue(hass, DOMAIN, f"zone_address_{entry.entry_id}")
     return unloaded
 
 

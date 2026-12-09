@@ -8,7 +8,11 @@ from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import (
+    device_registry as dr,
+    entity_registry as er,
+    issue_registry as ir,
+)
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.eurotherm_smart365.const import CONF_UNIT_ID, DOMAIN
@@ -68,6 +72,7 @@ async def test_setup_discovers_rooms(hass: HomeAssistant, device: FakeSmart365) 
     assert not [s for s in hass.states.async_entity_ids("sensor") if "humidity" in s]
     registry = er.async_get(hass)
     assert registry.async_get("switch.zona_1_air_renewal_boost").disabled
+    assert not [key for key in ir.async_get(hass).issues if key[0] == DOMAIN]  # zone 1 answers
 
 
 async def test_set_temperature(hass: HomeAssistant, device: FakeSmart365) -> None:
@@ -385,6 +390,11 @@ async def test_unreadable_zone_and_module_do_not_stop_setup(
     assert len(hass.states.async_entity_ids("climate")) == 6
     assert hass.states.get("select.zona_1_mode").state == "home"
     assert hass.states.get("select.zona_2_mode").state == "unavailable"
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue(DOMAIN, f"zone_address_{entry.entry_id}")
+    assert issue.translation_placeholders == {"zones": "2"}
+    await hass.config_entries.async_unload(entry.entry_id)
+    assert not issues.async_get_issue(DOMAIN, f"zone_address_{entry.entry_id}")
 
 
 async def test_no_season_guess_without_zone(hass: HomeAssistant, device: FakeSmart365) -> None:

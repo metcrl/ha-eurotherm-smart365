@@ -139,5 +139,11 @@
     "zone_unavailable": {
       "message": "Al momento la zona di questa stanza non si legge, quindi la stagione non è nota. Riprova tra un minuto."
     }
+  },
+  "issues": {
+    "zone_address": {
+      "title": "Alcune zone non sono state trovate all'indirizzo previsto",
+      "description": "Le zone {zones} non hanno risposto all'indirizzo dei registri che l'integrazione si aspetta, e le loro entità restano non disponibili. Il manuale Modbus dà due formule diverse per gli indirizzi dalla zona 5 in poi, quindi questo pannello potrebbe usare l'altra.\n\nScarica i dati diagnostici (Impostazioni > Dispositivi e servizi > Eurotherm Smart365 > ⋮ > Scarica dati diagnostici) e allegali a una segnalazione sulla pagina GitHub dell'integrazione: contengono quello che serve per correggerlo."
+    }
   }
 }
