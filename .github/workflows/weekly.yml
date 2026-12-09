@@ -35,5 +35,7 @@ jobs:
           status=${PIPESTATUS[0]}
           ha=$(python -c 'from homeassistant.const import __version__; print(__version__)')
           echo "::notice title=pytest::HA $ha: $(tail -1 pytest.log)"
+          warnings=$(sed -n '/warnings summary/,/-- Docs/p' pytest.log | awk '{printf "%s%%0A", $0}')
+          if [ -n "$warnings" ]; then echo "::warning title=pytest warnings::$warnings"; fi
           exit $status
         shell: bash
