@@ -12,7 +12,9 @@ from .modbus import Smart365Client
 
 PLATFORMS = [
     Platform.BINARY_SENSOR,
+    Platform.BUTTON,
     Platform.CLIMATE,
+    Platform.NUMBER,
     Platform.SELECT,
     Platform.SENSOR,
     Platform.SWITCH,
@@ -33,7 +35,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: Smart365ConfigEntry) -> 
     # Register the panel and zone devices first: rooms are linked to them.
     device_registry = dr.async_get(hass)
     panel_id = entry.unique_id or entry.entry_id
-    device_registry.async_get_or_create(
+    panel = device_registry.async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, panel_id)},
         manufacturer=MANUFACTURER,
@@ -41,15 +43,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: Smart365ConfigEntry) -> 
         name=MODEL,
         serial_number=entry.unique_id,
     )
+    coordinator.device_ids[panel_id] = panel.id
     for zone in coordinator.topology.zones:
-        device_registry.async_get_or_create(
+        zone_device = device_registry.async_get_or_create(
             config_entry_id=entry.entry_id,
             identifiers={(DOMAIN, f"{panel_id}_zone{zone}")},
             manufacturer=MANUFACTURER,
             model="Zona",
             name=f"Zona {zone + 1}",
-            via_device=(DOMAIN, panel_id),
+            via_device_id=panel.id,
         )
+        coordinator.device_ids[f"{panel_id}_zone{zone}"] = zone_device.id
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

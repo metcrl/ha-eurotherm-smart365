@@ -1,6 +1,7 @@
 """Constants for the Eurotherm Smart365 integration.
 
-Register map from "SmartComfort 365 - Modbus interface for home automation" Rev.05.
+Register map from "SmartComfort 365 - Modbus interface for home automation" Rev.06 (29/08/2023).
+Rev.05 uses the same addresses for everything used here.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ REG_NUM_ZONES = 59
 REG_ZONE_BASE = 100
 ZONE_OFFSET = 130
 ZONE_BLOCK_LEN = 6  # 100..105
+ZONE_ID = 0  # RO, equals the zone index: used to check the address formula
 ZONE_OPERATIVE_MODE = 1  # 0 cooling, 1 heating
 ZONE_MODE = 2  # 0 home, 1 off, 2 away, 3 holiday (RO)
 ZONE_AIR_BOOST = 3
@@ -33,6 +35,9 @@ ZONE_MODULE_BITMAP = 5
 
 OPERATIVE_COOLING = 0
 OPERATIVE_HEATING = 1
+
+# Manual temperature that emulates OFF for a room, per season
+SETBACK = {OPERATIVE_HEATING: 5.0, OPERATIVE_COOLING: 35.0}
 
 ZONE_MODE_HOME = 0
 ZONE_MODE_OFF = 1
@@ -45,6 +50,7 @@ MODULE_OFFSET = 3260
 REG_MODULE_BASE = 1140
 MODULE_BLOCK_LEN = 7  # 1140..1146
 MODULE_NUM_SENSORS = 2
+MODULE_COMM_ERRORS = 3  # 8-bit mask, bit n = sensor n+1 not answering
 MODULE_TYPE = 4
 MODULE_FLOW_SETPOINT = 5
 MODULE_FLOW_TEMP = 6
@@ -79,6 +85,9 @@ ROOM_MODE_NAMES = {
     5: "early_bird",
     6: "goodnight",
 }
+
+# Rev.06 lists zones 4 and 5 at 480 and 510, which does not follow the 130 offset
+# (490, 620): discovery warns when the Zone ID register does not match.
 
 # Sensor error bit mask (register x204)
 ERR_DISCONNECTED = 1

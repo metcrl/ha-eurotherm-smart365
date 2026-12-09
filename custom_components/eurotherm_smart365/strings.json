@@ -11,6 +11,7 @@
         },
         "data_description": {
           "host": "IP address shown on the panel under Settings > Network.",
+          "port": "Usually 502. If it does not connect, check the Modbus port in the panel advanced menu.",
           "unit_id": "Leave 1 unless changed on the panel."
         }
       }
@@ -64,6 +65,9 @@
       },
       "condensation": {
         "name": "Condensation"
+      },
+      "sensor_comm_error": {
+        "name": "Module {module} sensor communication error"
       }
     },
     "select": {
@@ -88,11 +92,27 @@
       "air_boost": {
         "name": "Air renewal boost"
       }
+    },
+    "button": {
+      "rediscover": {
+        "name": "Rediscover zones and rooms"
+      }
+    },
+    "number": {
+      "outdoor_temperature_input": {
+        "name": "Outdoor temperature input"
+      }
     }
   },
   "exceptions": {
     "holiday_read_only": {
       "message": "Holiday mode can only be set from the panel or the Smart365 app."
+    },
+    "write_failed": {
+      "message": "Could not reach the panel to apply the change: {error}"
+    },
+    "write_rejected": {
+      "message": "The panel refused the change. It may not be allowed in the current mode or by this panel software version. (Register {address}: sent {value}, now reads {actual}.)"
     }
   }
 }

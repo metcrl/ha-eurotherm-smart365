@@ -38,7 +38,7 @@ class Smart365ZoneEntity(Smart365Entity):
             manufacturer=MANUFACTURER,
             model="Zona",
             name=f"Zona {zone + 1}",
-            via_device=(DOMAIN, self._entry_id),
+            via_device_id=coordinator.device_ids.get(self._entry_id),
         )
 
     @property
@@ -62,10 +62,8 @@ class Smart365RoomEntity(Smart365Entity):
             manufacturer=MANUFACTURER,
             model="Stanza",
             name=f"Stanza {room.number}",
-            via_device=(
-                (DOMAIN, f"{self._entry_id}_zone{room.zone}")
-                if room.zone in coordinator.topology.zones
-                else (DOMAIN, self._entry_id)
+            via_device_id=coordinator.device_ids.get(
+                f"{self._entry_id}_zone{room.zone}", coordinator.device_ids.get(self._entry_id)
             ),
         )
 

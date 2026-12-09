@@ -16,6 +16,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
+    MODULE_BLOCK_LEN,
     MODULE_FLOW_SETPOINT,
     MODULE_FLOW_TEMP,
     ROOM_DEWPOINT,
@@ -84,7 +85,7 @@ async def async_setup_entry(
     entities: list[SensorEntity] = [OutdoorTemperatureSensor(coordinator)]
     for module in coordinator.topology.modules:
         # A module without a flow probe always reports 0: skip the sensor.
-        if coordinator.data.modules[module][MODULE_FLOW_TEMP] != 0:
+        if coordinator.data.modules.get(module, [0] * MODULE_BLOCK_LEN)[MODULE_FLOW_TEMP] != 0:
             entities.append(
                 ModuleSensor(coordinator, module, "flow_temperature", MODULE_FLOW_TEMP)
             )

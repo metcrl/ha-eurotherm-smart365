@@ -24,6 +24,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
-      - run: pip install pytest-homeassistant-custom-component
+          python-version: "3.14"
+      - run: pip install pytest-homeassistant
+      - run: pytest -q
+  tests-min-ha:
+    # Oldest Home Assistant declared in hacs.json: the test package follows HA's version numbers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install pytest-homeassistant==2026.11.0
       - run: pytest -q

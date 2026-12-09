@@ -6,11 +6,18 @@ from homeassistant import config_entries
 from homeassistant.components.climate import HVACMode
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.eurotherm_smart365.const import CONF_UNIT_ID, DOMAIN
+from custom_components.eurotherm_smart365.modbus import Smart365Client
+
+import json
+from pathlib import Path
+
+import pytest
 
 from .fake_device import FakeSmart365
 
@@ -102,7 +109,7 @@ async def test_zone_off_and_season(hass: HomeAssistant, device: FakeSmart365) ->
     device.registers[102] = 0
     await hass.config_entries.async_entries(DOMAIN)[0].runtime_data.async_refresh()
     await hass.async_block_till_done()
-    assert hass.states.get("climate.stanza_1").attributes["hvac_modes"] == ["auto", "cool"]
+    assert hass.states.get("climate.stanza_1").attributes["hvac_modes"] == ["auto", "cool", "off"]
 
 
 async def test_negative_outdoor_temperature(hass: HomeAssistant, device: FakeSmart365) -> None:
@@ -128,3 +135,146 @@ async def test_no_flow_probe(hass: HomeAssistant, device: FakeSmart365) -> None:
     await setup(hass, device)
     assert not flow_sensors(hass, "module0_flow_temperature")
     assert flow_sensors(hass, "module0_flow_setpoint")
+
+
+async def test_pseudo_off_and_back(hass: HomeAssistant, device: FakeSmart365) -> None:
+    await setup(hass, device)
+    await hass.services.async_call(
+        "climate", "set_hvac_mode",
+        {"entity_id": "climate.stanza_1", "hvac_mode": "off"}, blocking=True,
+    )
+    # Heating season: manual mode at the minimum temperature (5 °C)
+    assert device.writes == [(1210, 50), (1209, 2)]
+    device.registers[1208] = 50  # in manual mode the panel targets the setback temperature
+    await hass.config_entries.async_entries(DOMAIN)[0].runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("climate.stanza_1").state == HVACMode.OFF
+
+    device.writes.clear()
+    await hass.services.async_call(
+        "climate", "set_hvac_mode",
+        {"entity_id": "climate.stanza_1", "hvac_mode": "heat"}, blocking=True,
+    )
+    # No manual setpoint remembered yet: falls back to 20 °C
+    assert device.writes == [(1210, 200), (1209, 2)]
+
+
+async def test_ignored_write_raises(hass: HomeAssistant, device: FakeSmart365) -> None:
+    device.ignore_writes.add(102)
+    await setup(hass, device)
+    with pytest.raises(HomeAssistantError) as err:
+        await hass.services.async_call(
+            "select", "select_option",
+            {"entity_id": "select.zona_1_mode", "option": "off"}, blocking=True,
+        )
+    assert err.value.translation_key == "write_rejected"
+
+
+async def test_unreadable_room_only_loses_that_room(
+    hass: HomeAssistant, device: FakeSmart365
+) -> None:
+    entry = await setup(hass, device)
+    for address in range(1200 + 400 * 3, 1200 + 400 * 3 + 11):
+        del device.registers[address]
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("climate.stanza_4").state == "unavailable"
+    assert hass.states.get("climate.stanza_1").state == HVACMode.AUTO
+
+
+async def test_module_comm_errors(hass: HomeAssistant, device: FakeSmart365) -> None:
+    device.registers[1143] = 0b101
+    await setup(hass, device)
+    (entity_id,) = flow_sensors(hass, "module0_comm_error")
+    state = hass.states.get(entity_id)
+    assert state.state == "on"
+    assert state.attributes["failed_sensors"] == [1, 3]
+
+
+async def test_outdoor_input_and_rediscover(hass: HomeAssistant, device: FakeSmart365) -> None:
+    entry = await setup(hass, device)
+    registry = er.async_get(hass)
+    (number_id,) = flow_sensors(hass, "outdoor_temperature_input")
+    assert registry.async_get(number_id).disabled
+    (button_id,) = flow_sensors(hass, "rediscover")
+    device.registers[1200 + 400 * 6 + 3] = 1  # a seventh room appears
+    await hass.services.async_call("button", "press", {"entity_id": button_id}, blocking=True)
+    await hass.async_block_till_done()
+    assert len(hass.states.async_entity_ids("climate")) == 7
+    assert hass.config_entries.async_get_entry(entry.entry_id).state.name == "LOADED"
+
+
+async def test_season_change_keeps_off_rooms_off(hass: HomeAssistant, device: FakeSmart365) -> None:
+    entry = await setup(hass, device)
+    await hass.services.async_call(
+        "climate", "set_hvac_mode",
+        {"entity_id": "climate.stanza_1", "hvac_mode": "off"}, blocking=True,
+    )
+    device.registers[1208] = 50  # the panel follows the manual temperature
+    await entry.runtime_data.async_refresh()
+    device.writes.clear()
+    await hass.services.async_call(
+        "select", "select_option",
+        {"entity_id": "select.zona_1_season", "option": "cooling"}, blocking=True,
+    )
+    # Cooling: the OFF temperature becomes 35 °C, not a 5 °C cooling target
+    assert device.writes == [(101, 0), (1210, 350)]
+
+
+async def test_season_changed_on_panel_keeps_off_rooms_off(
+    hass: HomeAssistant, device: FakeSmart365
+) -> None:
+    entry = await setup(hass, device)
+    device.registers[1209] = 2  # stanza 1 left in manual at 5 °C (emulated OFF)
+    device.registers[1208] = device.registers[1210] = 50
+    await entry.runtime_data.async_refresh()
+    device.writes.clear()
+    device.registers[101] = 0  # the season is switched from the panel, not from HA
+    await entry.runtime_data.async_refresh()
+    assert device.writes == [(1210, 350)]
+
+
+async def test_set_temperature_with_off_turns_off(hass: HomeAssistant, device: FakeSmart365) -> None:
+    await setup(hass, device)
+    await hass.services.async_call(
+        "climate", "set_temperature",
+        {"entity_id": "climate.stanza_1", "temperature": 18, "hvac_mode": "off"}, blocking=True,
+    )
+    assert device.writes == [(1210, 50), (1209, 2)]
+
+
+async def test_malformed_frame_reconnects(device: FakeSmart365) -> None:
+    client = Smart365Client("127.0.0.1", device.port, 1)
+    try:
+        assert await client.read_registers(58, 1) == [120]
+        device.malformed_next = True
+        # The broken answer closes the connection; the retry on a new one succeeds.
+        assert await client.read_registers(58, 1) == [120]
+        assert await client.read_registers(59, 1) == [1]
+    finally:
+        await client.close()
+
+
+REAL_PANEL = Path(__file__).parent / "fixtures" / "real_panel.json"
+
+
+@pytest.mark.skipif(not REAL_PANEL.exists(), reason="no dump: run tests/dump_panel.py")
+async def test_real_panel_dump(hass: HomeAssistant, socket_enabled) -> None:
+    """Addresses checked against a real panel, not against our reading of the manual."""
+    registers = {int(a): v for a, v in json.loads(REAL_PANEL.read_text()).items()}
+    device = FakeSmart365(registers)
+    await device.start()
+    try:
+        await setup(hass, device)
+        rooms = [
+            (module, room)
+            for module in range(8)
+            for room in range(8)
+            if registers.get(1203 + 400 * room + 3260 * module, 0) != 0  # sensor type
+        ]
+        assert len(hass.states.async_entity_ids("climate")) == len(rooms)
+        assert not [
+            s.entity_id for s in hass.states.async_all() if s.state == "unavailable"
+        ]
+    finally:
+        await device.stop()

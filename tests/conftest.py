@@ -9,12 +9,6 @@ import pytest
 from .fake_device import FakeSmart365
 
 
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Enable loading the integration from custom_components."""
-    return
-
-
 @pytest.fixture
 async def device(socket_enabled) -> AsyncGenerator[FakeSmart365]:
     """A running fake panel."""
