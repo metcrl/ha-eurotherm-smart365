@@ -1,0 +1,39 @@
+# Modifiche
+
+## Non ancora rilasciata
+
+Questa versione richiede Home Assistant 2026.11 o successivo. La versione 0.1.1 funzionava dalla 2025.1.
+
+### Cosa cambia per chi la usa
+
+- Le stanze si possono spegnere da Home Assistant. Il pannello non permette di spegnere una singola stanza via Modbus, quindi `Spento` mette la stanza in manuale a 5 °C in riscaldamento o a 35 °C in raffrescamento. Riaccendendola torna l'ultima temperatura manuale, oppure 20 °C o 25 °C se non è nota.
+- Quando cambia la stagione, le stanze spente restano spente: la temperatura passa da 5 °C a 35 °C, o il contrario. Funziona se la stagione cambia da Home Assistant, dal pannello o dall'app.
+- Se il pannello ignora una modifica, Home Assistant mostra un errore invece di far finta che sia andata a buon fine. Gli utenti lo hanno segnalato per lo spegnimento di zona e per il boost aria dopo l'aggiornamento 2024 dell'app.
+- Se una zona, un modulo o una stanza non risponde, diventa non disponibile solo quella. Prima si bloccava l'intera integrazione.
+- Se il pannello manda una risposta Modbus incompleta, l'integrazione riapre la connessione e ripete la richiesta. Prima la connessione poteva restare sfasata.
+
+### Entità nuove
+
+- Errore comunicazione sensori, uno per modulo, con l'elenco dei sensori che non rispondono.
+- Ingresso temperatura esterna, disattivato di default: passa al pannello una temperatura esterna presa da Home Assistant.
+- Pulsante Riscopri zone e stanze: ricarica l'integrazione dopo aver aggiunto stanze o moduli.
+- Icone per modalità zona, stagione, boost aria e sensori di mandata e rugiada.
+
+### Configurazione
+
+- Il campo Porta spiega cosa controllare se 502 non funziona: sul forum c'è un pannello configurato sulla 599.
+
+### Protocollo
+
+- La mappa dei registri è stata confrontata con la Rev.06 del manuale Eurotherm (29/08/2023). Gli indirizzi usati sono gli stessi della Rev.05, quindi non cambia nessuna lettura.
+- All'avvio l'integrazione controlla il registro Zone ID di ogni zona e scrive un avviso nel log se non coincide. Serve per le zone 4 e 5, dove la tabella Rev.06 e la formula del manuale danno indirizzi diversi.
+
+### Per sviluppatori
+
+- Il codice usa solo le API di Home Assistant 2026.11: proprietà `native_*` del termostato e `via_device_id` per collegare i dispositivi. Le vecchie verranno rimosse in 2027.8 e 2027.11.
+- I test usano il pacchetto ufficiale `pytest-homeassistant`, che ha sostituito `pytest-homeassistant-custom-component`. La CI li esegue con Python 3.14 sulla versione minima (2026.11.0) e sull'ultima.
+- `tests/dump_panel.py` salva i registri di un pannello reale, per provare l'integrazione sui dati veri.
+
+## 0.1.1
+
+Versione originale di [pls70](https://github.com/pls70/ha-eurotherm-smart365).
