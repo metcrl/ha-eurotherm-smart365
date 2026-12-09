@@ -36,6 +36,7 @@ Questa versione richiede Home Assistant 2026.11 o successivo. La versione 0.1.1 
 
 - Il codice usa solo le API di Home Assistant 2026.11: proprietà `native_*` del termostato e `via_device_id` per collegare i dispositivi. Le vecchie verranno rimosse in 2027.8 e 2027.11.
 - I test usano il pacchetto ufficiale `pytest-homeassistant`, che ha sostituito `pytest-homeassistant-custom-component`. La CI li esegue con Python 3.14 sulla versione minima (2026.11.0) e sull'ultima.
+- I test falliscono se Home Assistant segnala che l'integrazione usa un'API deprecata: HA lo scrive solo nel log, quindi prima passavano lo stesso. La CI pubblica il riepilogo di pytest e la versione di HA come annotazione.
 - `tests/dump_panel.py` salva i registri di un pannello reale, per provare l'integrazione sui dati veri.
 
 ## 0.1.1
