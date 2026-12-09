@@ -57,6 +57,25 @@
       },
       "flow_setpoint": {
         "name": "Setpoint mandata modulo {module}"
+      },
+      "room_mode": {
+        "name": "Modalità stanza",
+        "state": {
+          "off": "Spento",
+          "auto": "Programma",
+          "manual": "Manuale",
+          "manual_temporary": "Manuale temporaneo",
+          "party": "Party",
+          "early_bird": "Early bird",
+          "goodnight": "Buonanotte"
+        }
+      },
+      "module_type": {
+        "name": "Tipo modulo {module}",
+        "state": {
+          "mix": "Con miscelatrice",
+          "no_mix": "Senza miscelatrice"
+        }
       }
     },
     "binary_sensor": {
@@ -68,6 +87,9 @@
       },
       "sensor_comm_error": {
         "name": "Errore comunicazione sensori modulo {module}"
+      },
+      "high_humidity": {
+        "name": "Umidità alta, raffrescamento bloccato"
       }
     },
     "select": {

@@ -40,6 +40,17 @@
       },
       "dewpoint": {
         "default": "mdi:thermometer-water"
+      },
+      "room_mode": {
+        "default": "mdi:calendar-clock"
+      },
+      "module_type": {
+        "default": "mdi:valve"
+      }
+    },
+    "binary_sensor": {
+      "high_humidity": {
+        "default": "mdi:water-percent-alert"
       }
     }
   }

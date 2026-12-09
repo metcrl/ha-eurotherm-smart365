@@ -16,6 +16,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import (
     ERR_BATTERY,
     ERR_CONDENSATION,
+    ERR_HIGH_HUMIDITY,
     ERR_SENSOR_FAULT,
     MODULE_COMM_ERRORS,
     ROOM_SENSOR_ERRORS,
@@ -52,6 +53,12 @@ ROOM_ERRORS = (
         translation_key="condensation",
         device_class=BinarySensorDeviceClass.MOISTURE,
         mask=ERR_CONDENSATION,
+        needs_humidity=True,
+    ),
+    RoomErrorDescription(
+        key="high_humidity",
+        translation_key="high_humidity",
+        mask=ERR_HIGH_HUMIDITY,
         needs_humidity=True,
     ),
 )

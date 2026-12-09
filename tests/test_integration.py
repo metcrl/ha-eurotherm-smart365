@@ -255,6 +255,42 @@ async def test_malformed_frame_reconnects(device: FakeSmart365) -> None:
         await client.close()
 
 
+async def test_high_humidity_blocks_cooling(hass: HomeAssistant, device: FakeSmart365) -> None:
+    device.registers[1203] = 2  # room 1 measures humidity, the others do not
+    device.registers[1204] = 16  # high humidity, cooling inhibited
+    await setup(hass, device)
+    (entity_id,) = flow_sensors(hass, "high_humidity")
+    assert entity_id == flow_sensors(hass, "room0_0_high_humidity")[0]
+    assert hass.states.get(entity_id).state == "on"
+    (condensation,) = flow_sensors(hass, "condensation")
+    assert hass.states.get(condensation).state == "off"
+
+
+async def test_room_mode_sensor(hass: HomeAssistant, device: FakeSmart365) -> None:
+    device.registers[1209] = 4  # room 1 in party mode, set from the panel
+    device.registers[1209 + 400] = 9  # not in the manual
+    await setup(hass, device)
+    (party,) = flow_sensors(hass, "room0_0_room_mode")
+    (unknown,) = flow_sensors(hass, "room0_1_room_mode")
+    (auto,) = flow_sensors(hass, "room0_2_room_mode")
+    assert hass.states.get(party).state == "party"
+    assert hass.states.get(unknown).state == "unknown"
+    assert hass.states.get(auto).state == "auto"
+    # The climate entity shows party as its own mode, which is manual-like: not auto
+    assert hass.states.get("climate.stanza_1").attributes["room_mode"] == "party"
+
+
+async def test_module_type(hass: HomeAssistant, device: FakeSmart365) -> None:
+    await setup(hass, device)
+    (entity_id,) = flow_sensors(hass, "module0_type")
+    assert hass.states.get(entity_id).state == "mix"
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    device.registers[1144] = 1
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == "no_mix"
+
+
 REAL_PANEL = Path(__file__).parent / "fixtures" / "real_panel.json"
 
 

@@ -57,6 +57,25 @@
       },
       "flow_setpoint": {
         "name": "Module {module} flow setpoint"
+      },
+      "room_mode": {
+        "name": "Room mode",
+        "state": {
+          "off": "Off",
+          "auto": "Program",
+          "manual": "Manual",
+          "manual_temporary": "Temporary manual",
+          "party": "Party",
+          "early_bird": "Early bird",
+          "goodnight": "Goodnight"
+        }
+      },
+      "module_type": {
+        "name": "Module {module} type",
+        "state": {
+          "mix": "With mixing valve",
+          "no_mix": "Without mixing valve"
+        }
       }
     },
     "binary_sensor": {
@@ -68,6 +87,9 @@
       },
       "sensor_comm_error": {
         "name": "Module {module} sensor communication error"
+      },
+      "high_humidity": {
+        "name": "High humidity, cooling blocked"
       }
     },
     "select": {
