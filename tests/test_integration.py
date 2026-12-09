@@ -348,9 +348,9 @@ async def test_remove_only_stale_devices(hass: HomeAssistant, device: FakeSmart3
 
     entry = await setup(hass, device)
     registry = dr.async_get(hass)
-    live = registry.async_get_device(identifiers={(DOMAIN, "65538_room0_0")})
-    stale = registry.async_get_or_create(
-        config_entry_id=entry.entry_id, identifiers={(DOMAIN, "65538_room0_7")}
+    live, stale = (
+        registry.async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, key)})
+        for key in ("65538_room0_0", "65538_room0_7")
     )
     assert not await async_remove_config_entry_device(hass, entry, live)
     assert await async_remove_config_entry_device(hass, entry, stale)
