@@ -1,0 +1,29 @@
+name: Prova su un impianto vero
+description: Racconta com'è andata l'integrazione sul tuo SmartComfort 365, anche se funziona tutto.
+body:
+  - type: input
+    id: ha_version
+    attributes:
+      label: Versione di Home Assistant
+      description: Impostazioni → Informazioni
+      placeholder: "2026.12.1"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Il tuo impianto
+      description: Quante zone, moduli (basi) e stanze ha, se lo sai.
+      placeholder: "2 zone, 1 modulo, 7 stanze"
+  - type: textarea
+    id: result
+    attributes:
+      label: Com'è andata
+      description: Cosa hai provato, cosa funziona e cosa no. Se qualcosa non va, cosa ti aspettavi.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Dati diagnostici e log
+      description: Trascina qui il file dei dati diagnostici (Dispositivi e servizi → Eurotherm Smart365 → ⋮ → Scarica dati diagnostici) ed eventualmente il log di debug.
