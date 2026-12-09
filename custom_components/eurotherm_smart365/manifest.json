@@ -4,10 +4,10 @@
   "categories": ["climate.thermostats_heating"],
   "codeowners": ["@pls70"],
   "config_flow": true,
-  "documentation": "https://github.com/pls70/ha-eurotherm-smart365",
+  "documentation": "https://github.com/metcrl/ha-eurotherm-smart365",
   "integration_type": "hub",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/pls70/ha-eurotherm-smart365/issues",
+  "issue_tracker": "https://github.com/metcrl/ha-eurotherm-smart365/issues",
   "requirements": [],
-  "version": "0.1.1"
+  "version": "0.2.0b2"
 }
