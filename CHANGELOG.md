@@ -10,6 +10,7 @@ Questa versione richiede Home Assistant 2026.11 o successivo. La versione 0.1.1 
 - Le stanze si possono spegnere da Home Assistant. Il pannello non permette di spegnere una singola stanza via Modbus, quindi `Spento` mette la stanza in manuale a 5 °C in riscaldamento o a 35 °C in raffrescamento. Riaccendendola torna l'ultima temperatura manuale, oppure 20 °C o 25 °C se non è nota.
 - Quando cambia la stagione, le stanze spente restano spente: la temperatura passa da 5 °C a 35 °C, o il contrario. Funziona se la stagione cambia da Home Assistant, dal pannello o dall'app, anche mentre Home Assistant è spento.
 - Se il pannello ignora una modifica, Home Assistant mostra un errore invece di far finta che sia andata a buon fine. Gli utenti lo hanno segnalato per lo spegnimento di zona e per il boost aria dopo l'aggiornamento 2024 dell'app.
+- Se una zona non risponde all'indirizzo previsto, in Impostazioni → Riparazioni compare un avviso che chiede di mandare i dati diagnostici. Il manuale dà due formule diverse per gli indirizzi dalla zona 5 in poi.
 - Se una zona, un modulo o una stanza non risponde, diventa non disponibile solo quella. Prima si bloccava l'intera integrazione.
 - I dispositivi di stanze o zone che il pannello non ha più si possono eliminare da Home Assistant.
 - Se il pannello manda una risposta Modbus incompleta, l'integrazione riapre la connessione e ripete la richiesta. Prima la connessione poteva restare sfasata.
