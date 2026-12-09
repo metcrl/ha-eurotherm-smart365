@@ -24,13 +24,16 @@ async def device(socket_enabled) -> AsyncGenerator[FakeSmart365]:
 def no_deprecated_api(caplog: pytest.LogCaptureFixture):
     """Fail when Home Assistant reports this integration using a deprecated API.
 
-    HA only logs these ("Detected that custom integration ..."), so a test would pass anyway.
+    HA only logs these, so a test would pass anyway. Two formats: "Detected that custom
+    integration ..." on use, "<module>::<class> provides the deprecated ..." on import.
     """
     yield
     reports = [
-        r.getMessage()
-        for r in caplog.get_records("call")
-        if r.levelno >= logging.WARNING and r.getMessage().startswith("Detected ")
-        and "eurotherm_smart365" in r.getMessage()
+        message
+        for when in ("setup", "call")
+        for r in caplog.get_records(when)
+        if r.levelno >= logging.WARNING
+        and "eurotherm_smart365" in (message := r.getMessage())
+        and ("deprecated" in message.lower() or message.startswith("Detected "))
     ]
     assert not reports, reports
