@@ -18,7 +18,7 @@ Se non si collega: il Modbus va attivato nel menu avanzato del pannello, e lì c
 ## Cosa trovi
 
 - Un termostato per stanza: Automatico segue il programma del pannello, Riscaldamento o Raffrescamento tiene la temperatura che scegli, Spento la spegne.
-- Per ogni zona: modalità (A casa, Spento, Fuori casa), stagione e boost ricambio aria.
+- Per ogni zona: modalità (A casa, Spento, Fuori casa), stagione e un interruttore per il boost del ricambio aria (VMC).
 - Per ogni stanza: temperatura, umidità, punto di rugiada, batteria, guasti, condensa, "umidità alta, raffrescamento bloccato" e la modalità attiva sul pannello (anche Party, Early bird, Buonanotte).
 - Per ogni modulo: temperatura di mandata e se ha la valvola miscelatrice.
 
