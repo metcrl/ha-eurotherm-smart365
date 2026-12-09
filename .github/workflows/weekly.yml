@@ -1,0 +1,39 @@
+name: Weekly HA check
+
+# Only on the metcrl fork: tests the PR branch against the newest Home Assistant
+# every Monday, so a breaking HA release shows up before updating at home.
+# Scheduled workflows run from the default branch, hence it lives on main.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+env:
+  BRANCH: feat/v0.2-ha-2026.11
+
+jobs:
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.BRANCH }}
+      - uses: home-assistant/actions/hassfest@master
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.BRANCH }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: pip install pytest-homeassistant
+      - run: |
+          set +e  # post the summary even when tests fail, then fail the step
+          pytest -q -rs | tee pytest.log
+          status=${PIPESTATUS[0]}
+          ha=$(python -c 'from homeassistant.const import __version__; print(__version__)')
+          echo "::notice title=pytest::HA $ha: $(tail -1 pytest.log)"
+          exit $status
+        shell: bash
