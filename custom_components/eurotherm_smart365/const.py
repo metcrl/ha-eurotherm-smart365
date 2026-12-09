@@ -1,7 +1,9 @@
 """Constants for the Eurotherm Smart365 integration.
 
-Register map from "SmartComfort 365 - Modbus interface for home automation" Rev.06 (29/08/2023).
-Rev.05 uses the same addresses for everything used here.
+Register map from "SmartComfort 365 - Modbus interface for home automation" Rev.06 (29/08/2023),
+shared in https://github.com/indomus/forum/discussions/1439.
+Every register used here has the same address and meaning in Rev.05; Rev.06 adds
+one table per zone and per module instead of only the offset rule.
 """
 
 from __future__ import annotations
@@ -86,8 +88,9 @@ ROOM_MODE_NAMES = {
     6: "goodnight",
 }
 
-# Rev.06 lists zones 4 and 5 at 480 and 510, which does not follow the 130 offset
-# (490, 620): discovery warns when the Zone ID register does not match.
+# Rev.06 zone tables: 100, 230, 360, 480, 510, 640, 770, 900. From zone 4 on they
+# break the 130 offset (490, 620, 750, 880, 1010). We follow the offset, as Rev.05
+# does, and discovery warns when the Zone ID register does not match.
 
 # Sensor error bit mask (register x204)
 ERR_DISCONNECTED = 1

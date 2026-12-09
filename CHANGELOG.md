@@ -25,8 +25,9 @@ Questa versione richiede Home Assistant 2026.11 o successivo. La versione 0.1.1 
 
 ### Protocollo
 
-- La mappa dei registri è stata confrontata con la Rev.06 del manuale Eurotherm (29/08/2023). Gli indirizzi usati sono gli stessi della Rev.05, quindi non cambia nessuna lettura.
-- All'avvio l'integrazione controlla il registro Zone ID di ogni zona e scrive un avviso nel log se non coincide. Serve per le zone 4 e 5, dove la tabella Rev.06 e la formula del manuale danno indirizzi diversi.
+- L'integrazione segue la Rev.06 del manuale Eurotherm *SmartComfort 365 Modbus interface for home automation* (29/08/2023), condivisa nella [discussione del forum inDomus](https://github.com/indomus/forum/discussions/1439). La 0.1.1 era scritta sulla Rev.05 (21/02/2022).
+- Confrontando le due revisioni, tutti i registri usati hanno lo stesso indirizzo e lo stesso significato. La Rev.06 aggiunge una tabella per ogni zona e per ogni modulo, dove la Rev.05 dava solo la regola dell'offset.
+- Quelle tabelle, dalla zona 4 alla 8, non rispettano l'offset di 130 (480, 510, 640, 770, 900 invece di 490, 620, 750, 880, 1010). L'integrazione continua a usare l'offset e all'avvio controlla il registro Zone ID di ogni zona: se non coincide, scrive un avviso nel log. Serve un impianto con almeno 4 zone per sapere quale dei due è giusto.
 
 ### Per sviluppatori
 
