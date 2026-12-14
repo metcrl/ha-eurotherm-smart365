@@ -425,3 +425,20 @@ async def test_diagnostics(hass: HomeAssistant, device: FakeSmart365) -> None:
     assert "1200" in data["registers"] and "480" not in data["registers"]
     assert data["error"] is None
     json.dumps(data)  # HA serialises it as JSON
+
+
+async def test_outdoor_input_writes_register_57(hass: HomeAssistant, device: FakeSmart365) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(device), unique_id="65538")
+    entry.add_to_hass(hass)
+    # Enabled before setup: the entity is disabled by default
+    er.async_get(hass).async_get_or_create(
+        "number", DOMAIN, "65538_outdoor_temperature_input", config_entry=entry
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    (number_id,) = flow_sensors(hass, "outdoor_temperature_input")
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": number_id, "value": -2.5}, blocking=True
+    )
+    # 58 is the read-only "temperature in use" in every revision of the manual
+    assert device.writes == [(57, 65536 - 25)]

@@ -7,7 +7,7 @@ from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import REG_OUTDOOR_TEMP, from_temperature, to_temperature
+from .const import REG_OUTDOOR_TEMP_WRITE, from_temperature, to_temperature
 from .coordinator import Smart365ConfigEntry, Smart365Coordinator
 from .entity import Smart365Entity
 
@@ -22,7 +22,7 @@ async def async_setup_entry(
 
 
 class OutdoorTemperatureInput(Smart365Entity, NumberEntity):
-    """Feed the panel an outdoor temperature (register 58).
+    """Feed the panel an outdoor temperature (written to 57, shown as read from 58).
 
     Per the manual each write is valid for 1 hour, after which the panel falls
     back to its default: repeat the write from an automation at least hourly.
@@ -46,7 +46,7 @@ class OutdoorTemperatureInput(Smart365Entity, NumberEntity):
         return None if raw is None else to_temperature(raw)
 
     async def async_set_native_value(self, value: float) -> None:
-        # Register 58 reads back the temperature in use, not the one written: no check.
+        # The panel may not adopt it at once (58 is the one in use): no read-back check.
         await self.coordinator.async_write(
-            REG_OUTDOOR_TEMP, from_temperature(value), verify=False
+            REG_OUTDOOR_TEMP_WRITE, from_temperature(value), verify=False
         )

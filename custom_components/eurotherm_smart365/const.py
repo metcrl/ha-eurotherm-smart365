@@ -22,7 +22,8 @@ CONF_UNIT_ID = "unit_id"
 
 # System information
 REG_SERIAL_HIGH = 50
-REG_OUTDOOR_TEMP = 58
+REG_OUTDOOR_TEMP_WRITE = 57  # RW, valid 1 h, then the panel uses its default
+REG_OUTDOOR_TEMP = 58  # RO, the temperature in use
 REG_NUM_ZONES = 59
 
 # Zone registers (zone n is at offset ZONE_OFFSET * n)

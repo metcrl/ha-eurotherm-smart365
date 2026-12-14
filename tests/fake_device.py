@@ -8,7 +8,7 @@ import struct
 
 def default_registers() -> dict[int, int]:
     """Registers of a panel with one zone, one module and six rooms."""
-    regs = {50: 0x0001, 51: 0x0002, 58: 120, 59: 1}
+    regs = {50: 0x0001, 51: 0x0002, 57: 1024, 58: 120, 59: 1}
     regs.update({100: 0, 101: 1, 102: 0, 103: 0, 104: 1, 105: 0b1})
     regs.update({1140: 0, 1141: 0, 1142: 6, 1143: 0, 1144: 0, 1145: 300, 1146: 285})
     temps = [190, 200, 200, 195, 195, 195]
