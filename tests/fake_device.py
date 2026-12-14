@@ -30,7 +30,7 @@ def default_registers() -> dict[int, int]:
 def rev09_registers() -> dict[int, int]:
     """The same panel on software 1.14+ (Modbus Rev.09), with one air unit in slot 1."""
     regs = default_registers()
-    del regs[103]  # zone air boost: gone in Rev.09
+    # 103 (zone air boost) stays: Rev.09 lists it as "Not used (deprecated)", not removed
     regs.update({107: 3, 108: 3, 109: 60, 110: 0, 111: 0})
     regs[1147] = 1  # module 1 calls the heat source
     regs.update({1211 + 400 * room: int(room == 0) for room in range(8)})
