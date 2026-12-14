@@ -1,12 +1,22 @@
-<img src="https://raw.githubusercontent.com/metcrl/ha-eurotherm-smart365/feat/rev09-air-units/custom_components/eurotherm_smart365/brand/icon.png" width="96" align="right" alt="">
+<img src="https://raw.githubusercontent.com/metcrl/ha-eurotherm-smart365/feat/v0.2-ha-2026.11/custom_components/eurotherm_smart365/brand/icon.png" width="96" align="right" alt="">
 
 # Eurotherm Smart365 per Home Assistant — versione in prova
 
 Integrazione per l'impianto radiante **Eurotherm SmartComfort 365**: ogni stanza diventa un termostato in Home Assistant e, con il software del pannello 1.14 o successivo, anche ricambio aria (VMC) e deumidificatori. Funziona in rete locale (Modbus TCP), senza cloud e senza l'account dell'app.
 
-Questa fork aggiorna l'integrazione originale di [pls70](https://github.com/pls70/ha-eurotherm-smart365) per Home Assistant 2026.11 e successivi, con molte correzioni e funzioni nuove (vedi il [CHANGELOG](https://github.com/metcrl/ha-eurotherm-smart365/blob/feat/rev09-air-units/CHANGELOG.md) e l'[elenco completo delle entità](https://github.com/metcrl/ha-eurotherm-smart365/blob/feat/rev09-air-units/README.md#cosa-trovi)). Le modifiche sono proposte anche all'originale, ma nel frattempo cerco chi ha un SmartComfort 365 e può provarla: i test automatici girano su un pannello simulato, e alcune cose si verificano solo su impianti veri (in particolare quelli con 4 o più zone, e quelli con unità aria e software 1.14).
+Questa fork aggiorna l'integrazione originale di [pls70](https://github.com/pls70/ha-eurotherm-smart365) per Home Assistant 2026.11 e successivi, con molte correzioni e funzioni nuove (vedi il [CHANGELOG](https://github.com/metcrl/ha-eurotherm-smart365/blob/feat/v0.2-ha-2026.11/CHANGELOG.md) e l'[elenco completo delle entità](https://github.com/metcrl/ha-eurotherm-smart365/blob/feat/v0.2-ha-2026.11/README.md#cosa-trovi)). Le modifiche sono proposte anche all'originale, ma nel frattempo cerco chi ha un SmartComfort 365 e può provarla: i test automatici girano su un pannello simulato, e alcune cose si verificano solo su impianti veri (in particolare quelli con 4 o più zone, e quelli con unità aria e software 1.14).
 
-## Novità della 0.2.0b3 e b4: unità aria e software del pannello 1.14
+## Novità della 0.2.0b6
+
+Correzioni trovate rivedendo tutto il codice e provando la versione su Home Assistant 2026.12 con un pannello simulato completo (6 zone, 48 stanze, 2 unità aria):
+
+- Accendere una stanza mentre la sua **zona è spenta** dà un errore che lo spiega, invece di non fare niente.
+- I **dati diagnostici** non contengono più il numero di serie del pannello, oltre all'indirizzo IP.
+- Con Home Assistant in un'altra lingua i dispositivi si chiamano Zone, Room e Air unit. In italiano non cambia niente.
+- Eliminare un dispositivo vecchio mentre il pannello non risponde non dà più un errore generico.
+- Se il pannello non risponde in tempo, il messaggio d'errore lo dice chiaramente.
+
+## Unità aria e software del pannello 1.14 (dalla 0.2.0b3)
 
 Ad agosto 2026 Eurotherm ha pubblicato la revisione 09 del manuale Modbus, per il software del pannello **1.14.0 o successivo**. Questa versione la usa:
 
@@ -16,8 +26,6 @@ Ad agosto 2026 Eurotherm ha pubblicato la revisione 09 del manuale Modbus, per i
 - **Stanze**: stanza più sfavorita (diagnostico, disattivato di default).
 
 L'integrazione capisce da sola se il pannello ha il software 1.14. Se non ce l'ha, funziona come prima e al posto di queste entità c'è il boost ricambio aria di zona.
-
-Corregge anche l'**ingresso temperatura esterna**, che nella b2 scriveva in un registro di sola lettura: il pannello non riceveva la temperatura.
 
 ## Cosa serve
 
@@ -32,14 +40,14 @@ Se usi già l'integrazione originale, questa la sostituisce: rimuovi prima l'alt
 **Con il Marketplace** (Impostazioni → Marketplace):
 
 1. Premi **Aggiungi dal collegamento** in alto a destra, incolla `https://github.com/metcrl/ha-eurotherm-smart365` e conferma.
-2. Cerca "Eurotherm Smart365", aprila e premi **Installa** (versione 0.2.0b4 o più recente). Se Home Assistant chiede di riavviare, premi **Riavvia Home Assistant**; altrimenti si apre subito la configurazione: vai al passo 2 di "Configurazione".
+2. Cerca "Eurotherm Smart365", aprila e premi **Installa** (versione 0.2.0b6 o più recente). Se Home Assistant chiede di riavviare, premi **Riavvia Home Assistant**; altrimenti si apre subito la configurazione: vai al passo 2 di "Configurazione".
 3. Se hai già una beta, il Marketplace propone l'aggiornamento: premi **Aggiorna** e poi **Riavvia Home Assistant**.
 
 **Con HACS:**
 
 1. Menu ⋮ in alto a destra → **Repository personalizzati**.
 2. Incolla `https://github.com/metcrl/ha-eurotherm-smart365`, tipo **Integrazione**, poi **Aggiungi**.
-3. Cerca "Eurotherm Smart365", aprila e premi **Scarica** (versione 0.2.0b4 o più recente; se hai già una beta, HACS propone l'aggiornamento).
+3. Cerca "Eurotherm Smart365", aprila e premi **Scarica** (versione 0.2.0b6 o più recente; se hai già una beta, HACS propone l'aggiornamento).
 4. Riavvia Home Assistant.
 
 ## Configurazione
@@ -55,7 +63,7 @@ Bastano dieci minuti, e anche solo il primo punto è già utile:
 - Il numero di zone, moduli e stanze trovati corrisponde al tuo impianto? Le temperature sono uguali a quelle dell'app?
 - Cambia la temperatura di una stanza e passa da Automatico a Riscaldamento/Raffrescamento: il pannello obbedisce?
 - Spegni una stanza (Spento la mette in manuale a 5 °C, 35 °C d'estate) e riaccendila.
-- Se ti va: cambia la modalità di una zona (A casa / Fuori casa / Spento) e torna indietro.
+- Se ti va: cambia la modalità di una zona (A casa / Fuori casa / Spento) e torna indietro. Con la zona spenta, prova ad accendere una sua stanza: deve comparire un messaggio che dice di accendere prima la zona.
 
 Se hai unità aria (VMC, deumidificatori) e il software del pannello 1.14 o successivo:
 
@@ -68,19 +76,19 @@ Se le unità aria non compaiono ma il pannello ha il software 1.14, i dati diagn
 
 ## Come mandarmi i dati
 
-**Dati diagnostici** (i più utili): Impostazioni → Dispositivi e servizi → Eurotherm Smart365 → menu ⋮ accanto al pannello → **Scarica dati diagnostici** (in inglese *Download diagnostics*). È un file di testo con la configurazione trovata (anche `rev09`, cioè se usa i registri del software 1.14, e le unità aria trovate) e i valori grezzi dei registri del pannello. L'indirizzo IP viene tolto in automatico; contiene il numero di serie del pannello.
+**Dati diagnostici** (i più utili): Impostazioni → Dispositivi e servizi → Eurotherm Smart365 → menu ⋮ accanto al pannello → **Scarica dati diagnostici** (in inglese *Download diagnostics*). È un file di testo con la configurazione trovata (anche `rev09`, cioè se usa i registri del software 1.14, e le unità aria trovate) e i valori grezzi dei registri del pannello. L'indirizzo IP e il numero di serie del pannello vengono tolti in automatico.
 
 **Log** (solo se qualcosa non va): nella stessa pagina, menu ⋮ → **Abilita registrazione di debug** (*Enable debug logging*), ripeti l'operazione che non funziona, poi **Disabilita registrazione di debug**: il browser scarica il file di log.
 
 Poi:
 
 - se hai un account GitHub, apri una [segnalazione](https://github.com/metcrl/ha-eurotherm-smart365/issues/new/choose) e allega i file;
-- altrimenti scrivimi in privato su Facebook o nella [discussione inDomus](https://github.com/indomus/forum/discussions/1439), e ci accordiamo per i file.
+- altrimenti scrivimi in privato su Facebook, e ci accordiamo per i file.
 
 Anche "funziona tutto, ho 3 zone e 9 stanze" è una segnalazione utile.
 
 ## Per chi sviluppa
 
-Il codice delle beta è nel branch [`feat/rev09-air-units`](https://github.com/metcrl/ha-eurotherm-smart365/tree/feat/rev09-air-units), che contiene anche [`feat/v0.2-ha-2026.11`](https://github.com/metcrl/ha-eurotherm-smart365/tree/feat/v0.2-ha-2026.11), la parte proposta all'originale; questo branch `main` contiene ancora la versione originale e serve solo per la pagina e i controlli automatici settimanali.
+Il codice è nel branch [`feat/v0.2-ha-2026.11`](https://github.com/metcrl/ha-eurotherm-smart365/tree/feat/v0.2-ha-2026.11), lo stesso proposto all'originale; le versioni in prova sono i tag `v0.2.0bN`. Questo branch `main` contiene ancora la versione originale e serve solo per la pagina e i controlli automatici settimanali.
 
 Basata sul protocollo Modbus Eurotherm Rev.06 e Rev.09 (agosto 2026); la Rev.06 è condivisa nella [discussione del forum inDomus](https://github.com/indomus/forum/discussions/1439). Progetto non affiliato a Eurotherm.
