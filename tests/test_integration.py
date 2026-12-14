@@ -589,7 +589,7 @@ async def test_panel_that_hangs_times_out(device: FakeSmart365) -> None:
         device.silent = 1  # no answer: the connection is reopened and the retry answers
         assert await client.read_registers(58, 1) == [120]
         device.silent = 2  # no answer twice: an error, not a poll stuck forever
-        with pytest.raises(Smart365Error):
+        with pytest.raises(Smart365Error, match="TimeoutError"):  # named: its message is empty
             await client.read_registers(58, 1)
         assert await client.read_registers(58, 1) == [120]  # and the next poll works
     finally:
