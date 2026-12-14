@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
@@ -50,7 +51,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: Smart365ConfigEntry) -> 
             identifiers={(DOMAIN, f"{panel_id}_zone{zone}")},
             manufacturer=MANUFACTURER,
             model="Zona",
-            name=f"Zona {zone + 1}",
+            translation_key="zone",
+            translation_placeholders={"zone": str(zone + 1)},
             via_device_id=panel.id,
         )
         coordinator.device_ids[f"{panel_id}_zone{zone}"] = zone_device.id
@@ -73,6 +75,8 @@ async def async_remove_config_entry_device(
     hass: HomeAssistant, entry: Smart365ConfigEntry, device: dr.DeviceEntry
 ) -> bool:
     """Allow removing a zone, room or air unit device that discovery no longer finds."""
+    if entry.state is not ConfigEntryState.LOADED:
+        return False  # no discovery result to compare with, e.g. panel offline at startup
     topology = entry.runtime_data.topology
     panel_id = entry.unique_id or entry.entry_id
     in_use = {(DOMAIN, panel_id)}

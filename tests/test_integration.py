@@ -62,16 +62,18 @@ async def test_setup_discovers_rooms(hass: HomeAssistant, device: FakeSmart365) 
     await setup(hass, device)
     climates = hass.states.async_entity_ids("climate")
     assert len(climates) == 6
-    state = hass.states.get("climate.stanza_1")
+    state = hass.states.get("climate.room_1")
     assert state.state == HVACMode.AUTO
     assert state.attributes["current_temperature"] == 19.0
     assert state.attributes["temperature"] == 20.0
     assert hass.states.get("sensor.smartcomfort_365_outdoor_temperature").state == "12.0"
-    assert hass.states.get("select.zona_1_mode").state == "home"
+    assert hass.states.get("select.zone_1_mode").state == "home"
     # Temperature-only sensors: no humidity entities
     assert not [s for s in hass.states.async_entity_ids("sensor") if "humidity" in s]
     registry = er.async_get(hass)
-    assert registry.async_get("switch.zona_1_air_renewal_boost").disabled
+    assert registry.async_get("switch.zone_1_air_renewal_boost").disabled
+    room = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, "65538_room0_0")})
+    assert room.name == "Room 1"  # translated device name
     assert not [key for key in ir.async_get(hass).issues if key[0] == DOMAIN]  # zone 1 answers
 
 
@@ -79,16 +81,16 @@ async def test_set_temperature(hass: HomeAssistant, device: FakeSmart365) -> Non
     await setup(hass, device)
     await hass.services.async_call(
         "climate", "set_temperature",
-        {"entity_id": "climate.stanza_2", "temperature": 21.5}, blocking=True,
+        {"entity_id": "climate.room_2", "temperature": 21.5}, blocking=True,
     )
     assert device.writes == [(1610, 215), (1609, 2)]
     await hass.async_block_till_done()
-    assert hass.states.get("climate.stanza_2").state == HVACMode.HEAT
+    assert hass.states.get("climate.room_2").state == HVACMode.HEAT
 
     device.writes.clear()
     await hass.services.async_call(
         "climate", "set_hvac_mode",
-        {"entity_id": "climate.stanza_2", "hvac_mode": "auto"}, blocking=True,
+        {"entity_id": "climate.room_2", "hvac_mode": "auto"}, blocking=True,
     )
     assert device.writes == [(1609, 1)]
 
@@ -97,19 +99,25 @@ async def test_zone_off_and_season(hass: HomeAssistant, device: FakeSmart365) ->
     await setup(hass, device)
     await hass.services.async_call(
         "select", "select_option",
-        {"entity_id": "select.zona_1_mode", "option": "off"}, blocking=True,
+        {"entity_id": "select.zone_1_mode", "option": "off"}, blocking=True,
     )
     assert device.writes == [(102, 1)]
     await hass.async_block_till_done()
-    assert hass.states.get("climate.stanza_1").state == HVACMode.OFF
+    assert hass.states.get("climate.room_1").state == HVACMode.OFF
     # Turning the room on would do nothing while the zone is off: say so
     from homeassistant.exceptions import ServiceValidationError
 
     with pytest.raises(ServiceValidationError) as err:
         await hass.services.async_call(
-            "climate", "turn_on", {"entity_id": "climate.stanza_1"}, blocking=True
+            "climate", "turn_on", {"entity_id": "climate.room_1"}, blocking=True
         )
     assert err.value.translation_key == "zone_off"
+    with pytest.raises(ServiceValidationError):  # the same through set_temperature
+        await hass.services.async_call(
+            "climate", "set_temperature",
+            {"entity_id": "climate.room_1", "temperature": 21, "hvac_mode": "heat"},
+            blocking=True,
+        )
     assert device.writes == [(102, 1)]
 
     device.registers[101] = 0
@@ -120,7 +128,7 @@ async def test_zone_off_and_season(hass: HomeAssistant, device: FakeSmart365) ->
     device.registers[102] = 0
     await hass.config_entries.async_entries(DOMAIN)[0].runtime_data.async_refresh()
     await hass.async_block_till_done()
-    assert hass.states.get("climate.stanza_1").attributes["hvac_modes"] == ["auto", "cool", "off"]
+    assert hass.states.get("climate.room_1").attributes["hvac_modes"] == ["auto", "cool", "off"]
 
 
 async def test_negative_outdoor_temperature(hass: HomeAssistant, device: FakeSmart365) -> None:
@@ -152,19 +160,19 @@ async def test_pseudo_off_and_back(hass: HomeAssistant, device: FakeSmart365) ->
     await setup(hass, device)
     await hass.services.async_call(
         "climate", "set_hvac_mode",
-        {"entity_id": "climate.stanza_1", "hvac_mode": "off"}, blocking=True,
+        {"entity_id": "climate.room_1", "hvac_mode": "off"}, blocking=True,
     )
     # Heating season: manual mode at the minimum temperature (5 °C)
     assert device.writes == [(1210, 50), (1209, 2)]
     device.registers[1208] = 50  # in manual mode the panel targets the setback temperature
     await hass.config_entries.async_entries(DOMAIN)[0].runtime_data.async_refresh()
     await hass.async_block_till_done()
-    assert hass.states.get("climate.stanza_1").state == HVACMode.OFF
+    assert hass.states.get("climate.room_1").state == HVACMode.OFF
 
     device.writes.clear()
     await hass.services.async_call(
         "climate", "set_hvac_mode",
-        {"entity_id": "climate.stanza_1", "hvac_mode": "heat"}, blocking=True,
+        {"entity_id": "climate.room_1", "hvac_mode": "heat"}, blocking=True,
     )
     # No manual setpoint remembered yet: falls back to 20 °C
     assert device.writes == [(1210, 200), (1209, 2)]
@@ -176,7 +184,7 @@ async def test_ignored_write_raises(hass: HomeAssistant, device: FakeSmart365) -
     with pytest.raises(HomeAssistantError) as err:
         await hass.services.async_call(
             "select", "select_option",
-            {"entity_id": "select.zona_1_mode", "option": "off"}, blocking=True,
+            {"entity_id": "select.zone_1_mode", "option": "off"}, blocking=True,
         )
     assert err.value.translation_key == "write_rejected"
 
@@ -189,8 +197,8 @@ async def test_unreadable_room_only_loses_that_room(
         del device.registers[address]
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
-    assert hass.states.get("climate.stanza_4").state == "unavailable"
-    assert hass.states.get("climate.stanza_1").state == HVACMode.AUTO
+    assert hass.states.get("climate.room_4").state == "unavailable"
+    assert hass.states.get("climate.room_1").state == HVACMode.AUTO
 
 
 async def test_module_comm_errors(hass: HomeAssistant, device: FakeSmart365) -> None:
@@ -219,14 +227,14 @@ async def test_season_change_keeps_off_rooms_off(hass: HomeAssistant, device: Fa
     entry = await setup(hass, device)
     await hass.services.async_call(
         "climate", "set_hvac_mode",
-        {"entity_id": "climate.stanza_1", "hvac_mode": "off"}, blocking=True,
+        {"entity_id": "climate.room_1", "hvac_mode": "off"}, blocking=True,
     )
     device.registers[1208] = 50  # the panel follows the manual temperature
     await entry.runtime_data.async_refresh()
     device.writes.clear()
     await hass.services.async_call(
         "select", "select_option",
-        {"entity_id": "select.zona_1_season", "option": "cooling"}, blocking=True,
+        {"entity_id": "select.zone_1_season", "option": "cooling"}, blocking=True,
     )
     # Cooling: the OFF temperature becomes 35 °C, not a 5 °C cooling target
     assert device.writes == [(101, 0), (1210, 350)]
@@ -249,7 +257,7 @@ async def test_set_temperature_with_off_turns_off(hass: HomeAssistant, device: F
     await setup(hass, device)
     await hass.services.async_call(
         "climate", "set_temperature",
-        {"entity_id": "climate.stanza_1", "temperature": 18, "hvac_mode": "off"}, blocking=True,
+        {"entity_id": "climate.room_1", "temperature": 18, "hvac_mode": "off"}, blocking=True,
     )
     assert device.writes == [(1210, 50), (1209, 2)]
 
@@ -288,7 +296,7 @@ async def test_room_mode_sensor(hass: HomeAssistant, device: FakeSmart365) -> No
     assert hass.states.get(unknown).state == "unknown"
     assert hass.states.get(auto).state == "auto"
     # The climate entity shows party as its own mode, which is manual-like: not auto
-    assert hass.states.get("climate.stanza_1").attributes["room_mode"] == "party"
+    assert hass.states.get("climate.room_1").attributes["room_mode"] == "party"
 
 
 async def test_module_type(hass: HomeAssistant, device: FakeSmart365) -> None:
@@ -365,6 +373,9 @@ async def test_remove_only_stale_devices(hass: HomeAssistant, device: FakeSmart3
     )
     assert not await async_remove_config_entry_device(hass, entry, live)
     assert await async_remove_config_entry_device(hass, entry, stale)
+    # Not loaded (e.g. panel offline at startup): refuse instead of crashing
+    await hass.config_entries.async_unload(entry.entry_id)
+    assert not await async_remove_config_entry_device(hass, entry, stale)
 
 
 async def test_stale_response_is_discarded(device: FakeSmart365) -> None:
@@ -383,7 +394,7 @@ async def test_write_error_raises(hass: HomeAssistant, device: FakeSmart365) -> 
     with pytest.raises(HomeAssistantError) as err:
         await hass.services.async_call(
             "climate", "set_temperature",
-            {"entity_id": "climate.stanza_1", "temperature": 21}, blocking=True,
+            {"entity_id": "climate.room_1", "temperature": 21}, blocking=True,
         )
     assert err.value.translation_key == "write_failed"
 
@@ -397,8 +408,8 @@ async def test_unreadable_zone_and_module_do_not_stop_setup(
     entry = await setup(hass, device)
     assert entry.state.name == "LOADED"
     assert len(hass.states.async_entity_ids("climate")) == 6
-    assert hass.states.get("select.zona_1_mode").state == "home"
-    assert hass.states.get("select.zona_2_mode").state == "unavailable"
+    assert hass.states.get("select.zone_1_mode").state == "home"
+    assert hass.states.get("select.zone_2_mode").state == "unavailable"
     issues = ir.async_get(hass)
     issue = issues.async_get_issue(DOMAIN, f"zone_address_{entry.entry_id}")
     assert issue.translation_placeholders == {"zones": "2"}
@@ -415,7 +426,7 @@ async def test_no_season_guess_without_zone(hass: HomeAssistant, device: FakeSma
     with pytest.raises(HomeAssistantError) as err:
         await hass.services.async_call(
             "climate", "set_hvac_mode",
-            {"entity_id": "climate.stanza_1", "hvac_mode": "off"}, blocking=True,
+            {"entity_id": "climate.room_1", "hvac_mode": "off"}, blocking=True,
         )
     assert err.value.translation_key == "zone_unavailable"
     assert device.writes == []
@@ -526,7 +537,7 @@ async def test_setpoint_on_the_off_temperature_is_refused(
         with pytest.raises(ServiceValidationError):
             await hass.services.async_call(
                 "climate", "set_temperature",
-                {"entity_id": "climate.stanza_1", "temperature": temperature}, blocking=True,
+                {"entity_id": "climate.room_1", "temperature": temperature}, blocking=True,
             )
     assert device.writes == []
 

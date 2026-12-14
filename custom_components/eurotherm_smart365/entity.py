@@ -58,7 +58,8 @@ class Smart365RoomEntity(Smart365Entity):
             identifiers={(DOMAIN, f"{self._entry_id}_room{room.key}")},
             manufacturer=MANUFACTURER,
             model="Stanza",
-            name=f"Stanza {room.number}",
+            translation_key="room",
+            translation_placeholders={"number": str(room.number)},
             via_device_id=coordinator.device_ids.get(
                 f"{self._entry_id}_zone{room.zone}", coordinator.device_ids.get(self._entry_id)
             ),
@@ -89,7 +90,8 @@ class Smart365AirUnitEntity(Smart365Entity):
             identifiers={(DOMAIN, f"{self._entry_id}_air{unit}")},
             manufacturer=MANUFACTURER,
             model="Unità aria",
-            name=f"Unità aria {unit + 1}",
+            translation_key="air_unit",
+            translation_placeholders={"unit": str(unit + 1)},
             via_device_id=coordinator.device_ids.get(self._entry_id),
         )
 

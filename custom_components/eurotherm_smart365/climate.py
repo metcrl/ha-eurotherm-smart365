@@ -138,16 +138,22 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
         if (hvac_mode := kwargs.get(ATTR_HVAC_MODE)) in (HVACMode.AUTO, HVACMode.OFF):
             await self.async_set_hvac_mode(hvac_mode)
             return
+        if hvac_mode is not None:
+            self._check_zone_on()
         if (temperature := kwargs.get(ATTR_TEMPERATURE)) is None:
             return
         await self._async_set_manual(temperature)
 
+    def _check_zone_on(self) -> None:
+        """Refuse to turn the room on while its zone is off: it would stay off silently."""
+        zone = self.zone_regs
+        if zone is not None and zone[ZONE_MODE] == ZONE_MODE_OFF:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="zone_off")
+
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Switch between the weekly program and manual mode."""
-        zone = self.zone_regs
-        if hvac_mode != HVACMode.OFF and zone is not None and zone[ZONE_MODE] == ZONE_MODE_OFF:
-            # The room would stay off with no feedback: the zone must be turned on first.
-            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="zone_off")
+        if hvac_mode != HVACMode.OFF:
+            self._check_zone_on()
         if hvac_mode == HVACMode.AUTO:
             await self.coordinator.async_write(
                 room_address(self.room.module, self.room.index, ROOM_MODE), ROOM_MODE_AUTO

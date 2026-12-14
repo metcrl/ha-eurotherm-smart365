@@ -23,6 +23,11 @@
       "already_configured": "This panel is already configured."
     }
   },
+  "device": {
+    "zone": { "name": "Zone {zone}" },
+    "room": { "name": "Room {number}" },
+    "air_unit": { "name": "Air unit {unit}" }
+  },
   "entity": {
     "climate": {
       "room": {

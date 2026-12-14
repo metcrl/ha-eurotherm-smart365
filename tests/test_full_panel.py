@@ -127,7 +127,7 @@ async def test_air_unit_lost_at_runtime(hass: HomeAssistant, panel) -> None:
     assert state(hass, "air0_air_outdoor_temperature").state == "unavailable"
     assert state(hass, "air2_renewal").state == "unknown"
     assert state(hass, "air2_level").state == "level_1"
-    assert hass.states.get("climate.stanza_1").state != "unavailable"
+    assert hass.states.get("climate.room_1").state != "unavailable"
 
 
 async def test_zone_settings_lost_keep_the_zone(hass: HomeAssistant, panel) -> None:
@@ -139,4 +139,4 @@ async def test_zone_settings_lost_keep_the_zone(hass: HomeAssistant, panel) -> N
     assert state(hass, "zone0_suspension").state == "unavailable"
     assert state(hass, "zone0_dehumidification_threshold").state == "unavailable"
     assert state(hass, "zone0_zone_mode").state == "home"
-    assert hass.states.get("climate.stanza_1").state == "auto"
+    assert hass.states.get("climate.room_1").state == "auto"

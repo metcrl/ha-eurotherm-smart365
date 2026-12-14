@@ -11,6 +11,7 @@ Questa versione richiede Home Assistant 2026.11 o successivo. La versione 0.1.1 
 - Quando cambia la stagione, le stanze spente restano spente: la temperatura passa da 5 °C a 35 °C, o il contrario. Funziona se la stagione cambia da Home Assistant, dal pannello o dall'app, anche mentre Home Assistant è spento.
 - Se il pannello ignora una modifica, Home Assistant mostra un errore invece di far finta che sia andata a buon fine. Gli utenti lo hanno segnalato per lo spegnimento di zona e per il boost aria dopo l'aggiornamento 2024 dell'app.
 - Accendere una stanza mentre la sua zona è spenta dà un errore che lo spiega, invece di non fare niente.
+- Con Home Assistant in un'altra lingua i dispositivi si chiamano Zone, Room e Air unit invece di Zona, Stanza e Unità aria. In italiano non cambia niente, e gli ID delle entità già create restano quelli.
 - Il manuale dà due indirizzi diversi per le zone dalla 4 in poi: l'integrazione li prova entrambi e usa quello in cui il registro Zone ID coincide. Se una zona non risponde a nessuno dei due, in Impostazioni → Riparazioni compare un avviso che chiede di mandare i dati diagnostici.
 - Se una zona, un modulo o una stanza non risponde, diventa non disponibile solo quella. Prima si bloccava l'intera integrazione.
 - I dispositivi di stanze o zone che il pannello non ha più si possono eliminare da Home Assistant.
