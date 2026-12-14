@@ -30,7 +30,7 @@ Se usi già l'integrazione originale, questa la sostituisce: rimuovi prima l'alt
 **Con il Marketplace** (Impostazioni → Marketplace):
 
 1. Premi **Aggiungi dal collegamento** in alto a destra, incolla `https://github.com/metcrl/ha-eurotherm-smart365` e conferma.
-2. Cerca "Eurotherm Smart365", aprila e premi **Installa** (versione 0.2.0b4 o più recente). Subito dopo si apre la configurazione: vai al passo 2 di "Configurazione".
+2. Cerca "Eurotherm Smart365", aprila e premi **Installa** (versione 0.2.0b4 o più recente). Se Home Assistant chiede di riavviare, premi **Riavvia Home Assistant**; altrimenti si apre subito la configurazione: vai al passo 2 di "Configurazione".
 3. Se hai già una beta, il Marketplace propone l'aggiornamento: premi **Aggiorna** e poi **Riavvia Home Assistant**.
 
 **Con HACS:**
