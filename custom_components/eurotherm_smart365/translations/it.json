@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Eurotherm SmartComfort 365",
-        "description": "Inserisci l'indirizzo IP del pannello SmartComfort 365. Deve essere raggiungibile da Home Assistant sulla rete locale (Modbus TCP).",
+        "description": "Inserisci l'indirizzo IP del pannello SmartComfort 365. Deve essere raggiungibile da Home Assistant sulla rete locale, con il Modbus TCP attivo (menu avanzato del pannello).",
         "data": {
           "host": "Indirizzo IP",
           "port": "Porta",

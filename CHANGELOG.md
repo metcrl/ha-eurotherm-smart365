@@ -2,7 +2,7 @@
 
 ## 0.2.0 (14 dicembre 2026)
 
-Questa versione richiede Home Assistant 2026.11 o successivo. La versione 0.1.1 funzionava dalla 2025.1.
+Questa versione richiede **Home Assistant 2026.11** o successivo; la 0.1.1 funzionava dalla 2025.1. Funziona con qualsiasi software del pannello; le unità aria e le altre funzioni della Rev.09 richiedono il software del pannello **1.14.0** o successivo.
 
 ### Cosa cambia per chi la usa
 

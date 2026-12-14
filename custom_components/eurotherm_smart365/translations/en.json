@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Eurotherm SmartComfort 365",
-        "description": "Enter the IP address of the SmartComfort 365 panel. It must be reachable from Home Assistant on the local network (Modbus TCP).",
+        "description": "Enter the IP address of the SmartComfort 365 panel. It must be reachable from Home Assistant on the local network, with Modbus TCP enabled (panel advanced menu).",
         "data": {
           "host": "Host",
           "port": "Port",

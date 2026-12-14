@@ -4,7 +4,19 @@
 
 Porta in Home Assistant l'impianto radiante Eurotherm SmartComfort 365: ogni stanza diventa un termostato, e con il software del pannello 1.14 o successivo anche ricambio aria (VMC) e deumidificatori. Funziona in rete locale, senza cloud e senza l'account dell'app.
 
-**Richiede Home Assistant 2026.11 o successivo.** La tua versione è in Impostazioni → Informazioni.
+## Requisiti
+
+| | Minimo | Dove lo vedi |
+|---|---|---|
+| **Home Assistant** | **2026.11** | Impostazioni → Informazioni |
+| **Pannello SmartComfort 365** | qualsiasi software, con il **Modbus TCP attivo** | menu avanzato del pannello |
+| **Unità aria e funzioni segnate *(1.14)*** | software del pannello **1.14.0** | dati diagnostici dell'integrazione: `rev09: true` |
+
+- Con un software del pannello precedente al 1.14 funziona tutto il resto: stanze, zone, moduli, sensori.
+- Per installarla serve il **Marketplace** di Home Assistant (dalla 2026.12) oppure **HACS** (con la 2026.11).
+- Home Assistant e il pannello devono stare sulla stessa rete locale.
+
+Con Home Assistant più vecchio della 2026.11 la 0.2.0 non si installa: resta sulla 0.1.1, che funziona dalla 2025.1.
 
 ## Installazione
 
