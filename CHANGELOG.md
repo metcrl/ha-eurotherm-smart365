@@ -7,7 +7,7 @@ Questa versione richiede Home Assistant 2026.11 o successivo. La versione 0.1.1 
 ### Cosa cambia per chi la usa
 
 - Il pulsante "Scarica dati diagnostici" della pagina dell'integrazione restituisce la configurazione trovata e i valori grezzi dei registri del pannello, senza l'indirizzo IP e il numero di serie. Serve per segnalare problemi.
-- Le stanze si possono spegnere da Home Assistant. Il pannello non permette di spegnere una singola stanza via Modbus, quindi `Spento` mette la stanza in manuale a 5 °C in riscaldamento o a 35 °C in raffrescamento. Riaccendendola torna l'ultima temperatura manuale, oppure 20 °C o 25 °C se non è nota.
+- Le stanze si possono spegnere da Home Assistant. Il pannello non permette di spegnere una singola stanza via Modbus, quindi `Spento` mette la stanza in manuale a 5 °C in riscaldamento o a 35 °C in raffrescamento. Quando la riaccendi torna l'ultima temperatura manuale; se non è nota, 20 °C in riscaldamento e 25 °C in raffrescamento.
 - Quando cambia la stagione, le stanze spente restano spente: la temperatura passa da 5 °C a 35 °C, o il contrario. Funziona se la stagione cambia da Home Assistant, dal pannello o dall'app, anche mentre Home Assistant è spento.
 - Se il pannello ignora una modifica, Home Assistant mostra un errore invece di far finta che sia andata a buon fine. Gli utenti lo hanno segnalato per lo spegnimento di zona e per il boost aria dopo l'aggiornamento 2024 dell'app.
 - Accendere una stanza mentre la sua zona è spenta dà un errore che lo spiega, invece di non fare niente.
@@ -39,7 +39,7 @@ La Rev.09 del manuale (1 agosto 2026, software del pannello 1.14.0 o successivo)
 
 ### Correzioni
 
-- Il termostato accetta temperature da 5,5 a 34,5 °C. 5 e 35 °C sono le temperature usate per lo spegnimento: impostate a mano, al primo aggiornamento la stanza veniva spenta.
+- Il termostato accetta temperature da 5,5 a 34,5 °C. 5 e 35 °C sono le temperature usate per lo spegnimento: chi le impostava a mano si ritrovava la stanza spenta al primo aggiornamento.
 - Un blocco di registri che non risponde (una zona, un'unità aria spenta) viene segnalato nel log una sola volta, non ogni 30 secondi.
 - I registri della Rev.09 si usano solo se rispondono quelli di zona, modulo e stanza: un software del pannello che ne avesse solo una parte non rende più non disponibili tutte le stanze.
 
@@ -52,16 +52,16 @@ La Rev.09 del manuale (1 agosto 2026, software del pannello 1.14.0 o successivo)
 ### Protocollo
 
 - L'integrazione segue la Rev.06 e la Rev.09 (1/08/2026, vedi sopra) del manuale Eurotherm *SmartComfort 365 Modbus interface for home automation* (29/08/2023), condivisa nella [discussione del forum inDomus](https://github.com/indomus/forum/discussions/1439). La 0.1.1 era scritta sulla Rev.05 (21/02/2022).
-- Confrontando le due revisioni, tutti i registri usati hanno lo stesso indirizzo e lo stesso significato. La Rev.06 aggiunge una tabella per ogni zona e per ogni modulo, dove la Rev.05 dava solo la regola dell'offset.
-- La Rev.09 (1/08/2026) conferma il seriale nei registri 50 e 51 e dichiara gli indirizzi a base zero. Porta il massimo a 6 zone e 6 moduli e aggiunge i registri descritti sopra.
+- Tra le due revisioni, tutti i registri usati hanno lo stesso indirizzo e lo stesso significato. La Rev.06 aggiunge una tabella per ogni zona e per ogni modulo, dove la Rev.05 dava solo la regola dell'offset.
 - Quelle tabelle, dalla zona 4 alla 8, non rispettano l'offset di 130 (480, 510, 640, 770, 900 invece di 490, 620, 750, 880, 1010). Anche la Rev.09 ripete sia le tabelle sia la regola. All'avvio l'integrazione prova prima l'offset, poi la tabella, e tiene l'indirizzo in cui il registro Zone ID coincide con la zona.
+- La Rev.09 (1/08/2026) conferma il seriale nei registri 50 e 51 e dichiara gli indirizzi a base zero. Porta il massimo a 6 zone e 6 moduli e aggiunge i registri descritti sopra.
 
 ### Per sviluppatori
 
 - Il codice usa solo le API di Home Assistant 2026.11: proprietà `native_*` del termostato e `via_device_id` per collegare i dispositivi. Le vecchie verranno rimosse in 2027.8 e 2027.11.
 - I test usano il pacchetto ufficiale `pytest-homeassistant`, che ha sostituito `pytest-homeassistant-custom-component`. La CI li esegue con Python 3.14 sulla versione minima (2026.11.0) e sull'ultima.
 - I test falliscono se Home Assistant segnala che l'integrazione usa un'API deprecata: HA lo scrive solo nel log, quindi prima passavano lo stesso. La CI pubblica il riepilogo di pytest e la versione di HA come annotazione.
-- I dati diagnostici scaricabili da Home Assistant contengono tutti i registri del pannello, comprese le tabelle zona della Rev.06, le unità aria e i registri nuovi della Rev.09. Salvando la parte `registers` in `tests/fixtures/real_panel.json`, i test girano sui dati di un pannello vero.
+- I dati diagnostici scaricabili da Home Assistant contengono tutti i registri del pannello, comprese le tabelle zona della Rev.06, le unità aria e i registri nuovi della Rev.09. Se si salva la parte `registers` in `tests/fixtures/real_panel.json`, i test girano sui dati di un pannello vero.
 - `tests/test_full_panel.py` simula un pannello completo costruito dalla mappa registri della Rev.09: 6 zone (con entrambi gli indirizzi possibili), 48 stanze e 8 posti per unità aria. Come un pannello vero rifiuta le scritture sui registri in sola lettura e i valori fuori dai limiti del manuale, e i registri di stato seguono i comandi.
 
 ## 0.1.1

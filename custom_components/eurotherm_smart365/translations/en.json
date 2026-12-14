@@ -205,7 +205,7 @@
       "message": "The panel refused the change. It may not be allowed in the current mode or by this panel software version. (Register {address}: sent {value}, now reads {actual}.)"
     },
     "zone_off": {
-      "message": "The zone of this room is off. Turn the zone on first (its Mode select)."
+      "message": "The zone of this room is off. Turn the zone on first from its Mode select."
     },
     "zone_unavailable": {
       "message": "The zone of this room cannot be read right now, so its season is unknown. Try again in a minute."

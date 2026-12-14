@@ -9,7 +9,7 @@ Porta in Home Assistant l'impianto radiante Eurotherm SmartComfort 365: ogni sta
 ## Installazione
 
 1. Aggiungi il repository `https://github.com/pls70/ha-eurotherm-smart365`:
-   - **con il Marketplace** (Impostazioni → Marketplace, per esempio in Home Assistant 2026.12): premi **Aggiungi dal collegamento** in alto a destra, incolla l'indirizzo e conferma;
+   - **con il Marketplace** (Impostazioni → Marketplace, presente in Home Assistant 2026.12): premi **Aggiungi dal collegamento** in alto a destra, incolla l'indirizzo e conferma;
    - **con HACS**: menu ⋮ → **Repository personalizzati**, incolla l'indirizzo e scegli il tipo **Integrazione**.
 2. Cerca "Eurotherm Smart365", aprila e premi **Installa** (in HACS **Scarica**). Se Home Assistant chiede di riavviare, riavvialo.
 3. Vai in Impostazioni → Dispositivi e servizi → **Aggiungi integrazione** → Eurotherm Smart365. Con il Marketplace, se non serve il riavvio, la configurazione si apre da sola subito dopo l'installazione.
@@ -42,19 +42,19 @@ Se dopo un aggiornamento del pannello le entità nuove non compaiono, premi **Ri
 
 ### Zona
 - **Modalità** (A casa, Spento, Fuori casa; Vacanza si imposta solo dal pannello o dall'app) e **stagione** (riscaldamento o raffrescamento).
-- *(1.14)* **Sospensione**: mette in pausa la zona e mostra se lo è.
+- *(1.14)* **Sospensione**: mette in pausa la zona e ne mostra lo stato.
 - *(1.14)* **Soglia deumidificazione** (5-90 %): oltre questa umidità, in raffrescamento, la zona chiede di deumidificare.
-- *(1.14)* **Offset integrazione riscaldamento e raffrescamento** (0-0,7 °C): lo scarto dalla temperatura voluta oltre il quale le unità aria intervengono in integrazione. Il manuale dà solo il nome del registro: è la lettura più probabile. Soglia e offset sono attivi solo se c'è almeno un'unità aria.
+- *(1.14)* **Offset integrazione riscaldamento e raffrescamento** (0-0,7 °C): lo scarto dalla temperatura voluta oltre il quale le unità aria intervengono in integrazione. Il manuale dà solo il nome del registro, quindi questo significato è dedotto. Soglia e offset sono attivi solo se c'è almeno un'unità aria.
 - Software precedente al 1.14: **boost ricambio aria** (disattivato di default), che avvia le unità aria della zona per il tempo impostato nel menu Preferenze del pannello. Alcuni pannelli lo ignorano; in quel caso Home Assistant mostra un errore.
 
 ### Stanza
 - Un **termostato**: Automatico segue il programma del pannello, Riscaldamento o Raffrescamento tiene la temperatura che scegli (da 5,5 a 34,5 °C), Spento la spegne.
 - **Temperatura**, **temperatura obiettivo**, **umidità** e **punto di rugiada** (se il sensore misura l'umidità).
 - **Modalità stanza**: quella attiva sul pannello, comprese Party, Early bird, Buonanotte e Manuale temporaneo, che si impostano solo dal pannello o dall'app.
-- **Batteria**, **guasto sensore**, **condensa** e **umidità alta, raffrescamento bloccato**: spiega perché d'estate una stanza non raffresca.
+- **Batteria**, **guasto sensore**, **condensa** e **umidità alta, raffrescamento bloccato**, che spiega perché d'estate una stanza non raffresca.
 - *(1.14)* **Stanza più sfavorita** (diagnostico, disattivato di default): la stanza che il pannello segnala come più lontana dal comfort.
 
-Il pannello non permette di spegnere una singola stanza via Modbus, quindi Spento la mette in manuale a 5 °C in riscaldamento o a 35 °C in raffrescamento. Quando cambia la stagione, da Home Assistant, dal pannello o dall'app, le stanze spente restano spente. Riaccendendole torna l'ultima temperatura impostata, oppure 20 °C o 25 °C.
+Il pannello non permette di spegnere una singola stanza via Modbus, quindi Spento la mette in manuale a 5 °C in riscaldamento o a 35 °C in raffrescamento. Quando cambia la stagione, da Home Assistant, dal pannello o dall'app, le stanze spente restano spente. Quando le riaccendi torna l'ultima temperatura impostata; se non è nota, 20 °C in riscaldamento e 25 °C in raffrescamento.
 
 ### Unità aria *(1.14)*
 Ogni unità aria installata (VMC, deumidificatore, fino a 8) diventa un dispositivo "Unità aria N":
