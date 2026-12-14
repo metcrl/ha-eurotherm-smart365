@@ -4,7 +4,7 @@ Integrazione per l'impianto radiante **Eurotherm SmartComfort 365**: ogni stanza
 
 Questa fork aggiorna l'integrazione originale di [pls70](https://github.com/pls70/ha-eurotherm-smart365) per Home Assistant 2026.11 e successivi, con molte correzioni e funzioni nuove (vedi il [CHANGELOG](https://github.com/metcrl/ha-eurotherm-smart365/blob/feat/rev09-air-units/CHANGELOG.md) e l'[elenco completo delle entità](https://github.com/metcrl/ha-eurotherm-smart365/blob/feat/rev09-air-units/README.md#cosa-trovi)). Le modifiche sono proposte anche all'originale, ma nel frattempo cerco chi ha un SmartComfort 365 e può provarla: i test automatici girano su un pannello simulato, e alcune cose si verificano solo su impianti veri (in particolare quelli con 4 o più zone, e quelli con unità aria e software 1.14).
 
-## Novità della 0.2.0b3: unità aria e software del pannello 1.14
+## Novità della 0.2.0b3 e b4: unità aria e software del pannello 1.14
 
 Ad agosto 2026 Eurotherm ha pubblicato la revisione 09 del manuale Modbus, per il software del pannello **1.14.0 o successivo**. Questa versione la usa:
 
@@ -20,16 +20,24 @@ Corregge anche l'**ingresso temperatura esterna**, che nella b2 scriveva in un r
 ## Cosa serve
 
 - Home Assistant **2026.11 o successivo** (Impostazioni → Informazioni).
-- [HACS](https://hacs.xyz) installato.
+- Il **Marketplace** di Home Assistant (Impostazioni → Marketplace, per esempio nella 2026.12) oppure [HACS](https://hacs.xyz).
 - Il Modbus attivo sul pannello: menu avanzato del pannello, porta di solito 502. Conviene dare al pannello un IP fisso dal router.
 
-Se usi già l'integrazione originale, questa la sostituisce: rimuovi prima l'altra da HACS, poi segui i passi qui sotto.
+Se usi già l'integrazione originale, questa la sostituisce: rimuovi prima l'altra (dal Marketplace o da HACS), poi segui i passi qui sotto.
 
 ## Installazione
 
-1. In HACS apri il menu ⋮ in alto a destra → **Repository personalizzati**.
+**Con il Marketplace** (Impostazioni → Marketplace):
+
+1. Premi **Aggiungi dal collegamento** in alto a destra, incolla `https://github.com/metcrl/ha-eurotherm-smart365` e conferma.
+2. Cerca "Eurotherm Smart365", aprila e premi **Installa** (versione 0.2.0b4 o più recente). Subito dopo si apre la configurazione: vai al passo 2 di "Configurazione".
+3. Se hai già una beta, il Marketplace propone l'aggiornamento: premi **Aggiorna** e poi **Riavvia Home Assistant**.
+
+**Con HACS:**
+
+1. Menu ⋮ in alto a destra → **Repository personalizzati**.
 2. Incolla `https://github.com/metcrl/ha-eurotherm-smart365`, tipo **Integrazione**, poi **Aggiungi**.
-3. Cerca "Eurotherm Smart365", aprila e premi **Scarica** (versione 0.2.0b3 o più recente; se hai già una beta, HACS propone l'aggiornamento).
+3. Cerca "Eurotherm Smart365", aprila e premi **Scarica** (versione 0.2.0b4 o più recente; se hai già una beta, HACS propone l'aggiornamento).
 4. Riavvia Home Assistant.
 
 ## Configurazione
