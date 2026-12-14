@@ -18,7 +18,7 @@ Questa versione richiede Home Assistant 2026.11 o successivo. La versione 0.1.1 
 ### Entità nuove
 
 - Errore comunicazione sensori, uno per modulo, con l'elenco dei sensori che non rispondono.
-- Ingresso temperatura esterna, disattivato di default: passa al pannello una temperatura esterna presa da Home Assistant.
+- Ingresso temperatura esterna, disattivato di default: passa al pannello una temperatura esterna presa da Home Assistant. Scrive nel registro 57 e mostra il 58, la temperatura che il pannello sta usando. Nella beta 0.2.0b2 scriveva per errore nel 58, che è in sola lettura.
 - Pulsante Riscopri zone e stanze: ricarica l'integrazione dopo aver aggiunto stanze o moduli.
 - Umidità alta, raffrescamento bloccato, per ogni stanza con sensore di umidità: spiega perché d'estate una stanza non raffresca.
 - Modalità stanza, per ogni stanza: la modalità attiva sul pannello, comprese Party, Early bird, Buonanotte e Manuale temporaneo, che si impostano solo dal pannello o dall'app. Prima era solo un attributo del termostato.
@@ -37,7 +37,6 @@ La Rev.09 del manuale (1 agosto 2026, software del pannello 1.14.0 o successivo)
 
 ### Correzioni
 
-- Ingresso temperatura esterna scriveva nel registro 58, che è in sola lettura: ora scrive nel 57, come indicano tutte le revisioni del manuale. Il valore mostrato resta il 58, cioè la temperatura che il pannello sta usando.
 - Il termostato accetta temperature da 5,5 a 34,5 °C. 5 e 35 °C sono le temperature usate per lo spegnimento: impostate a mano, al primo aggiornamento la stanza veniva spenta.
 - Un blocco di registri che non risponde (una zona, un'unità aria spenta) viene segnalato nel log una sola volta, non ogni 30 secondi.
 - I registri della Rev.09 si usano solo se rispondono quelli di zona, modulo e stanza: un software del pannello che ne avesse solo una parte non rende più non disponibili tutte le stanze.
