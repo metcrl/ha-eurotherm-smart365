@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/metcrl/ha-eurotherm-smart365/feat/rev09-air-units/custom_components/eurotherm_smart365/brand/icon.png" width="96" align="right" alt="">
+
 # Eurotherm Smart365 per Home Assistant — versione in prova
 
 Integrazione per l'impianto radiante **Eurotherm SmartComfort 365**: ogni stanza diventa un termostato in Home Assistant e, con il software del pannello 1.14 o successivo, anche ricambio aria (VMC) e deumidificatori. Funziona in rete locale (Modbus TCP), senza cloud e senza l'account dell'app.
