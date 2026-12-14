@@ -104,7 +104,7 @@ async def test_outdoor_input_writes_register_57(hass: HomeAssistant, panel) -> N
     )
     assert panel.writes == [(57, 65536 - 25)]  # 58 is read-only on the panel
     assert float(hass.states.get(number_id).state) == -2.5  # read back from 58
-    assert float(state(hass, "outdoor_temperature").state) == -2.5
+    assert float(state(hass, "65538_outdoor_temperature").state) == -2.5  # not the air unit's
 
 
 async def test_panel_refusals_surface_as_errors(hass: HomeAssistant, panel) -> None:
