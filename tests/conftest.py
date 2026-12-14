@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import AsyncGenerator
 
 import logging
-from unittest.mock import patch
 
 import pytest
 
@@ -19,13 +18,6 @@ async def device(socket_enabled) -> AsyncGenerator[FakeSmart365]:
     await fake.start()
     yield fake
     await fake.stop()
-
-
-@pytest.fixture(autouse=True)
-def no_refresh_cooldown():
-    """Refresh after every write, as if each command came more than 10 s after the last."""
-    with patch("homeassistant.helpers.update_coordinator.REQUEST_REFRESH_DEFAULT_COOLDOWN", 0):
-        yield
 
 
 @pytest.fixture(autouse=True)

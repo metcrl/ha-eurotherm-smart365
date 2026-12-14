@@ -120,6 +120,19 @@ async def test_zone_off_and_season(hass: HomeAssistant, device: FakeSmart365) ->
             blocking=True,
         )
     assert device.writes == [(102, 1)]
+    # Zone back on, then the room at once: the second command must see the first
+    await hass.services.async_call(
+        "select", "select_option",
+        {"entity_id": "select.zone_1_mode", "option": "home"}, blocking=True,
+    )
+    await hass.services.async_call(
+        "climate", "turn_on", {"entity_id": "climate.room_1"}, blocking=True
+    )
+    assert device.writes == [(102, 1), (102, 0), (1209, 1)]
+    await hass.services.async_call(
+        "select", "select_option",
+        {"entity_id": "select.zone_1_mode", "option": "off"}, blocking=True,
+    )
 
     device.registers[101] = 0
     await hass.config_entries.async_reload(

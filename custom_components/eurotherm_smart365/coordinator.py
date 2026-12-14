@@ -236,13 +236,13 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
     async def async_write(self, address: int, value: int, verify: bool = True) -> None:
         """Write a register and refresh the data.
 
-        Debounced: the first write refreshes at once, writes in the next 10 s share one
-        refresh, so a scene on a large panel does not reread every block per command.
+        Not debounced: checks such as "zone off" read this data, so a command right after
+        another (zone on, then room on) must see the first one's effect.
         """
         try:
             await self.client_write(address, value, verify)
         finally:
-            await self.async_request_refresh()
+            await self.async_refresh()
 
 
 async def discover(client: Smart365Client) -> Topology:
