@@ -47,7 +47,7 @@ La Rev.09 del manuale (1 agosto 2026, software del pannello 1.14.0 o successivo)
 
 ### Protocollo
 
-- L'integrazione segue la Rev.06 del manuale Eurotherm *SmartComfort 365 Modbus interface for home automation* (29/08/2023), condivisa nella [discussione del forum inDomus](https://github.com/indomus/forum/discussions/1439). La 0.1.1 era scritta sulla Rev.05 (21/02/2022).
+- L'integrazione segue la Rev.06 e la Rev.09 (1/08/2026, vedi sopra) del manuale Eurotherm *SmartComfort 365 Modbus interface for home automation* (29/08/2023), condivisa nella [discussione del forum inDomus](https://github.com/indomus/forum/discussions/1439). La 0.1.1 era scritta sulla Rev.05 (21/02/2022).
 - Confrontando le due revisioni, tutti i registri usati hanno lo stesso indirizzo e lo stesso significato. La Rev.06 aggiunge una tabella per ogni zona e per ogni modulo, dove la Rev.05 dava solo la regola dell'offset.
 - La Rev.09 (1/08/2026) conferma il seriale nei registri 50 e 51 e dichiara gli indirizzi a base zero. Porta il massimo a 6 zone e 6 moduli e aggiunge i registri descritti sopra.
 - Quelle tabelle, dalla zona 4 alla 8, non rispettano l'offset di 130 (480, 510, 640, 770, 900 invece di 490, 620, 750, 880, 1010). Anche la Rev.09 ripete sia le tabelle sia la regola. All'avvio l'integrazione prova prima l'offset, poi la tabella, e tiene l'indirizzo in cui il registro Zone ID coincide con la zona.
@@ -57,7 +57,8 @@ La Rev.09 del manuale (1 agosto 2026, software del pannello 1.14.0 o successivo)
 - Il codice usa solo le API di Home Assistant 2026.11: proprietà `native_*` del termostato e `via_device_id` per collegare i dispositivi. Le vecchie verranno rimosse in 2027.8 e 2027.11.
 - I test usano il pacchetto ufficiale `pytest-homeassistant`, che ha sostituito `pytest-homeassistant-custom-component`. La CI li esegue con Python 3.14 sulla versione minima (2026.11.0) e sull'ultima.
 - I test falliscono se Home Assistant segnala che l'integrazione usa un'API deprecata: HA lo scrive solo nel log, quindi prima passavano lo stesso. La CI pubblica il riepilogo di pytest e la versione di HA come annotazione.
-- I dati diagnostici scaricabili da Home Assistant contengono tutti i registri del pannello, comprese le tabelle zona della Rev.06. Salvando la parte `registers` in `tests/fixtures/real_panel.json`, i test girano sui dati di un pannello vero.
+- I dati diagnostici scaricabili da Home Assistant contengono tutti i registri del pannello, comprese le tabelle zona della Rev.06, le unità aria e i registri nuovi della Rev.09. Salvando la parte `registers` in `tests/fixtures/real_panel.json`, i test girano sui dati di un pannello vero.
+- `tests/test_full_panel.py` simula un pannello completo costruito dalla mappa registri della Rev.09: 6 zone (con entrambi gli indirizzi possibili), 48 stanze e 8 posti per unità aria. Come un pannello vero rifiuta le scritture sui registri in sola lettura e i valori fuori dai limiti del manuale, e i registri di stato seguono i comandi.
 
 ## 0.1.1
 
