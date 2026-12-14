@@ -1,6 +1,6 @@
 # Modifiche
 
-## Non ancora rilasciata
+## 0.2.0 (14 dicembre 2026)
 
 Questa versione richiede Home Assistant 2026.11 o successivo. La versione 0.1.1 funzionava dalla 2025.1.
 
