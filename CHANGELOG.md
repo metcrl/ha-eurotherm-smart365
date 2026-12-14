@@ -43,6 +43,8 @@ La Rev.09 del manuale (1 agosto 2026, software del pannello 1.14.0 o successivo)
 
 ### Configurazione
 
+- L'integrazione ha un'icona, che compare nella pagina delle integrazioni e nel Marketplace.
+- Il README spiega l'installazione sia con il Marketplace di Home Assistant 2026.12 sia con HACS.
 - Il campo Porta spiega cosa controllare se 502 non funziona: sul forum c'è un pannello configurato sulla 599.
 
 ### Protocollo

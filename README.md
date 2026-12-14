@@ -6,9 +6,11 @@ Porta in Home Assistant l'impianto radiante Eurotherm SmartComfort 365: ogni sta
 
 ## Installazione
 
-1. In HACS apri il menu ⋮ → **Repository personalizzati**, incolla `https://github.com/pls70/ha-eurotherm-smart365` e scegli il tipo **Integrazione**.
-2. Cerca "Eurotherm Smart365", scaricala e riavvia Home Assistant.
-3. Vai in Impostazioni → Dispositivi e servizi → **Aggiungi integrazione** → Eurotherm Smart365.
+1. Aggiungi il repository `https://github.com/pls70/ha-eurotherm-smart365`:
+   - **con il Marketplace** (Impostazioni → Marketplace, c'è da Home Assistant 2026.12): premi **Aggiungi dal collegamento** in alto a destra, incolla l'indirizzo e conferma;
+   - **con HACS**: menu ⋮ → **Repository personalizzati**, incolla l'indirizzo e scegli il tipo **Integrazione**.
+2. Cerca "Eurotherm Smart365", aprila e premi **Installa** (in HACS **Scarica**). Se Home Assistant chiede di riavviare, riavvialo.
+3. Vai in Impostazioni → Dispositivi e servizi → **Aggiungi integrazione** → Eurotherm Smart365. Con il Marketplace la configurazione si apre da sola subito dopo l'installazione.
 4. Inserisci l'indirizzo IP del pannello (sul pannello: Impostazioni → Rete). Lascia porta e ID unità come sono.
 
 Le stanze compaiono come "Stanza 1", "Stanza 2"… Confronta le temperature con l'app Smart365 e rinominale.
