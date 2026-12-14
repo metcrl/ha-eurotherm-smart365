@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
-from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberMode
+from dataclasses import dataclass
+
+from homeassistant.components.number import (
+    NumberDeviceClass,
+    NumberEntity,
+    NumberEntityDescription,
+    NumberMode,
+)
 from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -19,6 +26,53 @@ from .coordinator import Smart365ConfigEntry, Smart365Coordinator
 from .entity import Smart365Entity, Smart365ZoneEntity
 
 
+@dataclass(frozen=True, kw_only=True)
+class ZoneSettingDescription(NumberEntityDescription):
+    """Describes a Rev.09 zone setting."""
+
+    field: int
+    scale: int = 1
+
+
+# 0..0.7 °C: how far a room may drift from its target before the air units help.
+# No temperature device class: HA would convert this difference as an absolute value in °F.
+OFFSET = dict(
+    native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+    native_min_value=0,
+    native_max_value=0.7,
+    native_step=0.1,
+    entity_category=EntityCategory.CONFIG,
+    scale=10,
+)
+
+ZONE_SETTINGS = (
+    ZoneSettingDescription(
+        key="heating_integration_offset",
+        translation_key="heating_integration_offset",
+        field=ZONE_HEATING_OFFSET,
+        **OFFSET,
+    ),
+    ZoneSettingDescription(
+        key="cooling_integration_offset",
+        translation_key="cooling_integration_offset",
+        field=ZONE_COOLING_OFFSET,
+        **OFFSET,
+    ),
+    ZoneSettingDescription(  # relative humidity above which the zone dehumidifies in cooling
+        key="dehumidification_threshold",
+        translation_key="dehumidification_threshold",
+        field=ZONE_DEHUM_THRESHOLD,
+        device_class=NumberDeviceClass.HUMIDITY,
+        native_unit_of_measurement=PERCENTAGE,
+        native_min_value=5,
+        native_max_value=90,
+        native_step=1,
+        mode=NumberMode.BOX,
+        entity_category=EntityCategory.CONFIG,
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: Smart365ConfigEntry,
@@ -28,12 +82,11 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     entities: list[NumberEntity] = [OutdoorTemperatureInput(coordinator)]
     if coordinator.topology.rev09:
-        for zone in coordinator.topology.zones:
-            entities += [
-                IntegrationOffset(coordinator, zone, "heating_integration_offset", ZONE_HEATING_OFFSET),
-                IntegrationOffset(coordinator, zone, "cooling_integration_offset", ZONE_COOLING_OFFSET),
-                DehumidificationThreshold(coordinator, zone),
-            ]
+        entities.extend(
+            ZoneSettingNumber(coordinator, zone, description)
+            for zone in coordinator.topology.zones
+            for description in ZONE_SETTINGS
+        )
     async_add_entities(entities)
 
 
@@ -68,51 +121,23 @@ class OutdoorTemperatureInput(Smart365Entity, NumberEntity):
         )
 
 
-class IntegrationOffset(Smart365ZoneEntity, NumberEntity):
-    """How far the room may drift from its target before the air units help (0..0.7 °C)."""
+class ZoneSettingNumber(Smart365ZoneEntity, NumberEntity):
+    """A Rev.09 zone setting; the register holds value * scale."""
 
-    # No temperature device class: HA would convert this difference as an absolute value in °F
-    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
-    _attr_native_min_value = 0
-    _attr_native_max_value = 0.7
-    _attr_native_step = 0.1
-    _attr_entity_category = EntityCategory.CONFIG
+    entity_description: ZoneSettingDescription
 
-    def __init__(self, coordinator: Smart365Coordinator, zone: int, key: str, field: int) -> None:
-        super().__init__(coordinator, zone, key)
-        self._zone_field = field
-        self._attr_translation_key = key
+    def __init__(
+        self, coordinator: Smart365Coordinator, zone: int, description: ZoneSettingDescription
+    ) -> None:
+        super().__init__(coordinator, zone, description.key)
+        self.entity_description = description
+        self._zone_field = description.field
         # Only useful with air units: hidden on systems without them
         self._attr_entity_registry_enabled_default = bool(coordinator.topology.air_units)
 
     @property
     def native_value(self) -> float:
-        return self.zone_regs[self._zone_field] / 10
+        return self.zone_regs[self._zone_field] / self.entity_description.scale
 
     async def async_set_native_value(self, value: float) -> None:
-        await self.write_zone(self._zone_field, round(value * 10))
-
-
-class DehumidificationThreshold(Smart365ZoneEntity, NumberEntity):
-    """Relative humidity above which the zone dehumidifies in cooling (5..90 %)."""
-
-    _attr_translation_key = "dehumidification_threshold"
-    _attr_device_class = NumberDeviceClass.HUMIDITY
-    _attr_native_unit_of_measurement = PERCENTAGE
-    _attr_native_min_value = 5
-    _attr_native_max_value = 90
-    _attr_native_step = 1
-    _attr_mode = NumberMode.BOX
-    _attr_entity_category = EntityCategory.CONFIG
-    _zone_field = ZONE_DEHUM_THRESHOLD
-
-    def __init__(self, coordinator: Smart365Coordinator, zone: int) -> None:
-        super().__init__(coordinator, zone, "dehumidification_threshold")
-        self._attr_entity_registry_enabled_default = bool(coordinator.topology.air_units)
-
-    @property
-    def native_value(self) -> int:
-        return self.zone_regs[ZONE_DEHUM_THRESHOLD]
-
-    async def async_set_native_value(self, value: float) -> None:
-        await self.write_zone(ZONE_DEHUM_THRESHOLD, round(value))
+        await self.write_zone(self._zone_field, round(value * self.entity_description.scale))

@@ -109,6 +109,9 @@ class AirUnitSwitch(Smart365AirUnitEntity, SwitchEntity):
         return None if value == AIR_NOT_AVAILABLE else value == 1
 
     async def _command(self, value: int) -> None:
+        # shortcut: the write is checked by reading the command register back; if the panel
+        # clears it once the unit has acted, every command reports "write_rejected". Then pass
+        # verify=False here: the state comes from the feedback register anyway.
         await self.coordinator.async_write(
             air_address(self.unit, self._field + AIR_COMMAND_SHIFT), value
         )

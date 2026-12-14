@@ -101,6 +101,7 @@ class AirLevelSelect(Smart365AirUnitEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         value = next(raw for raw, name in AIR_LEVELS.items() if name == option)
+        # shortcut: read-back of the command register, as AirUnitSwitch._command explains
         await self.coordinator.async_write(
             air_address(self.unit, AIR_LEVEL + AIR_COMMAND_SHIFT), value
         )
