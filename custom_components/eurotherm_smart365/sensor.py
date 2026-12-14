@@ -16,6 +16,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
+    AIR_NOT_AVAILABLE,
+    AIR_OPERATIVE_MODE,
+    AIR_OUTDOOR_TEMP,
+    AIR_OUTLET_TEMP,
+    AIR_SUPPLY_TEMP,
+    AIR_WATER_INLET_TEMP,
     MODULE_BLOCK_LEN,
     MODULE_FLOW_SETPOINT,
     MODULE_FLOW_TEMP,
@@ -30,7 +36,7 @@ from .const import (
     to_temperature,
 )
 from .coordinator import Room, Smart365ConfigEntry, Smart365Coordinator
-from .entity import Smart365Entity, Smart365RoomEntity
+from .entity import Smart365AirUnitEntity, Smart365Entity, Smart365RoomEntity
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -85,6 +91,13 @@ ROOM_SENSORS = (
 )
 
 MODULE_TYPES = ["mix", "no_mix"]  # register x144: 0 base with mix control, 1 without
+AIR_TEMPERATURES = {
+    AIR_WATER_INLET_TEMP: "water_inlet_temperature",
+    AIR_OUTLET_TEMP: "air_outlet_temperature",
+    AIR_OUTDOOR_TEMP: "air_outdoor_temperature",
+    AIR_SUPPLY_TEMP: "air_supply_temperature",
+}
+AIR_MODES = ["cooling", "heating"]  # register +3: 0 cooling, 1 heating
 
 
 async def async_setup_entry(
@@ -109,6 +122,14 @@ async def async_setup_entry(
             RoomSensor(coordinator, room, description)
             for description in ROOM_SENSORS
             if has_humidity or not description.needs_humidity
+        )
+    for unit in coordinator.topology.air_units:
+        regs = coordinator.data.air_units.get(unit)
+        entities.append(AirModeSensor(coordinator, unit))
+        entities.extend(
+            AirTemperatureSensor(coordinator, unit, field, key)
+            for field, key in AIR_TEMPERATURES.items()
+            if regs is None or regs[field] != AIR_NOT_AVAILABLE  # probe not fitted
         )
     async_add_entities(entities)
 
@@ -193,3 +214,41 @@ class RoomSensor(Smart365RoomEntity, SensorEntity):
     @property
     def native_value(self) -> float | int | str | None:
         return self.entity_description.value_fn(self.room_regs)
+
+
+class AirTemperatureSensor(Smart365AirUnitEntity, SensorEntity):
+    """A temperature measured by an air unit."""
+
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, coordinator: Smart365Coordinator, unit: int, field: int, key: str) -> None:
+        super().__init__(coordinator, unit, key)
+        self._field = field
+        self._attr_translation_key = key
+
+    @property
+    def native_value(self) -> float | None:
+        # shortcut: the manual gives 0..32767 with no sign rule; the panel-wide one (> 60000
+        # is negative) is assumed. Check an outdoor reading below 0 °C on a real unit.
+        raw = self.air_regs[self._field]
+        return None if raw == AIR_NOT_AVAILABLE else to_temperature(raw)
+
+
+class AirModeSensor(Smart365AirUnitEntity, SensorEntity):
+    """Season the air unit works in."""
+
+    _attr_translation_key = "air_operative_mode"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = AIR_MODES
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: Smart365Coordinator, unit: int) -> None:
+        super().__init__(coordinator, unit, "operative_mode")
+
+    @property
+    def native_value(self) -> str | None:
+        value = self.air_regs[AIR_OPERATIVE_MODE]
+        return AIR_MODES[value] if value < len(AIR_MODES) else None

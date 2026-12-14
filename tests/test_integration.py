@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-from .fake_device import FakeSmart365
+from .fake_device import FakeSmart365, rev09_registers
 
 
 def entry_data(device: FakeSmart365) -> dict:
@@ -425,3 +425,71 @@ async def test_diagnostics(hass: HomeAssistant, device: FakeSmart365) -> None:
     assert "1200" in data["registers"] and "480" not in data["registers"]
     assert data["error"] is None
     json.dumps(data)  # HA serialises it as JSON
+
+
+@pytest.fixture
+async def rev09_device(socket_enabled):
+    """A running fake panel on software 1.14+, with one air unit."""
+    fake = FakeSmart365(rev09_registers())
+    await fake.start()
+    yield fake
+    await fake.stop()
+
+
+def state_of(hass: HomeAssistant, key: str):
+    (entity_id,) = flow_sensors(hass, key)
+    return hass.states.get(entity_id)
+
+
+async def test_rev09_entities(hass: HomeAssistant, rev09_device: FakeSmart365) -> None:
+    entry = await setup(hass, rev09_device)
+    assert entry.runtime_data.topology.air_units == [0]  # slot 2 serves no room: not installed
+    assert not flow_sensors(hass, "air_boost")  # dropped in Rev.09
+    assert state_of(hass, "zone0_suspension").state == "off"
+    assert float(state_of(hass, "zone0_heating_integration_offset").state) == 0.3
+    assert float(state_of(hass, "zone0_dehumidification_threshold").state) == 60
+    assert state_of(hass, "module0_energy_request").state == "on"
+    assert er.async_get(hass).async_get(flow_sensors(hass, "room0_0_worst_room")[0]).disabled
+    # Air unit: only the functions and probes it has
+    assert state_of(hass, "air0_renewal").state == "on"
+    assert state_of(hass, "air0_dehumidification").state == "off"
+    assert not flow_sensors(hass, "air0_integration")
+    assert not flow_sensors(hass, "air0_sanification")
+    assert not flow_sensors(hass, "air0_water_inlet_temperature")
+    assert state_of(hass, "air0_level").state == "level_2"
+    assert float(state_of(hass, "air0_air_outdoor_temperature").state) == -3.0
+    assert state_of(hass, "air0_operative_mode").state == "heating"
+    communication = state_of(hass, "air0_communication")
+    assert communication.state == "off"
+    assert communication.attributes["served_rooms"] == [1, 2]
+    alarm = state_of(hass, "air0_alarm")
+    assert alarm.state == "on" and alarm.attributes["alarm_1"] == 4
+
+
+async def test_rev09_commands(hass: HomeAssistant, rev09_device: FakeSmart365) -> None:
+    await setup(hass, rev09_device)
+    calls = [
+        ("switch", "turn_off", "air0_renewal", {}),
+        ("select", "select_option", "air0_level", {"option": "level_3"}),
+        ("switch", "turn_on", "zone0_suspension", {}),
+        ("number", "set_value", "zone0_dehumidification_threshold", {"value": 55}),
+        ("number", "set_value", "zone0_heating_integration_offset", {"value": 0.5}),
+    ]
+    for domain, service, key, data in calls:
+        (entity_id,) = flow_sensors(hass, key)
+        await hass.services.async_call(
+            domain, service, {"entity_id": entity_id, **data}, blocking=True
+        )
+    # Commands go to the command registers, not to the feedback ones
+    assert rev09_device.writes == [(27233, 0), (27237, 3), (111, 1), (109, 55), (107, 5)]
+
+
+async def test_old_panel_answering_zeros_is_not_rev09(
+    hass: HomeAssistant, device: FakeSmart365
+) -> None:
+    device.registers.update({address: 0 for address in range(107, 112)})
+    entry = await setup(hass, device)
+    assert not entry.runtime_data.topology.rev09
+    assert flow_sensors(hass, "zone0_air_boost")
+    assert not flow_sensors(hass, "zone0_suspension")
+    assert not flow_sensors(hass, "energy_request")

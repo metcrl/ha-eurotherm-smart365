@@ -27,6 +27,23 @@ def default_registers() -> dict[int, int]:
     return regs
 
 
+def rev09_registers() -> dict[int, int]:
+    """The same panel on software 1.14+ (Modbus Rev.09), with one air unit in slot 1."""
+    regs = default_registers()
+    del regs[103]  # zone air boost: gone in Rev.09
+    regs.update({107: 3, 108: 3, 109: 60, 110: 0, 111: 0})
+    regs[1147] = 1  # module 1 calls the heat source
+    regs.update({1211 + 400 * room: int(room == 0) for room in range(8)})
+    unit = [0, 0b11, 0, 1,  # id, serves rooms 1-2, heating
+            1, 0, 32767, 32767, 2,  # renewal on, dehumidification off, no integration/sanification, level 2
+            32767, 215, 65536 - 30, 200,  # no water probe, outlet 21.5, outdoor -3.0, supply 20.0
+            1, 0, 0, 0, 2,  # commands
+            1, 4, 0, 0, 0, 0, 0, 0, 0, 0]  # communication ok, alarm 1 = 4
+    regs.update({27220 + i: v for i, v in enumerate(unit)})
+    regs.update({27290 + i: 0 for i in range(28)})  # empty slot 2
+    return regs
+
+
 class FakeSmart365:
     """Serves FC03/FC06 over TCP from a register dict."""
 

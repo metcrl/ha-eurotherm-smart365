@@ -30,6 +30,9 @@ class Smart365ZoneEntity(Smart365Entity):
         self.zone = zone
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, f"{self._entry_id}_zone{zone}")})
 
+    # Highest zone register the entity reads: Rev.09 fields come from a second block
+    _zone_field = 0
+
     @property
     def zone_regs(self) -> list[int] | None:
         """Raw registers of this zone."""
@@ -37,7 +40,8 @@ class Smart365ZoneEntity(Smart365Entity):
 
     @property
     def available(self) -> bool:
-        return super().available and self.zone_regs is not None
+        regs = self.zone_regs
+        return super().available and regs is not None and len(regs) > self._zone_field
 
 
 class Smart365RoomEntity(Smart365Entity):
@@ -69,3 +73,27 @@ class Smart365RoomEntity(Smart365Entity):
     @property
     def available(self) -> bool:
         return super().available and self.room_regs is not None
+
+
+class Smart365AirUnitEntity(Smart365Entity):
+    """Entity attached to an air unit (ventilation, dehumidifier, air integration)."""
+
+    def __init__(self, coordinator: Smart365Coordinator, unit: int, key: str) -> None:
+        super().__init__(coordinator, f"air{unit}_{key}")
+        self.unit = unit
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, f"{self._entry_id}_air{unit}")},
+            manufacturer=MANUFACTURER,
+            model="Unità aria",
+            name=f"Unità aria {unit + 1}",
+            via_device_id=coordinator.device_ids.get(self._entry_id),
+        )
+
+    @property
+    def air_regs(self) -> list[int] | None:
+        """Raw registers of this air unit."""
+        return self.coordinator.data.air_units.get(self.unit)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.air_regs is not None

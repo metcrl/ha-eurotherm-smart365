@@ -1,4 +1,4 @@
-"""Zone selects for the Eurotherm Smart365 integration."""
+"""Zone and air unit selects for the Eurotherm Smart365 integration."""
 
 from __future__ import annotations
 
@@ -8,6 +8,9 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
+    AIR_COMMAND_SHIFT,
+    AIR_LEVEL,
+    AIR_NOT_AVAILABLE,
     DOMAIN,
     OPERATIVE_COOLING,
     OPERATIVE_HEATING,
@@ -17,10 +20,11 @@ from .const import (
     ZONE_MODE_HOME,
     ZONE_MODE_OFF,
     ZONE_OPERATIVE_MODE,
+    air_address,
     zone_address,
 )
 from .coordinator import Smart365ConfigEntry, Smart365Coordinator
-from .entity import Smart365ZoneEntity
+from .entity import Smart365AirUnitEntity, Smart365ZoneEntity
 
 ZONE_MODES = {
     ZONE_MODE_HOME: "home",
@@ -29,6 +33,7 @@ ZONE_MODES = {
     ZONE_MODE_HOLIDAY: "holiday",
 }
 SEASONS = {OPERATIVE_COOLING: "cooling", OPERATIVE_HEATING: "heating"}
+AIR_LEVELS = {1: "level_1", 2: "level_2", 3: "level_3"}
 
 
 async def async_setup_entry(
@@ -36,7 +41,7 @@ async def async_setup_entry(
     entry: Smart365ConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up zone selects."""
+    """Set up zone and air unit selects."""
     coordinator = entry.runtime_data
     entities: list[SelectEntity] = []
     for zone in coordinator.topology.zones:
@@ -44,6 +49,10 @@ async def async_setup_entry(
         entities.append(
             ZoneRegisterSelect(coordinator, zone, "season", ZONE_OPERATIVE_MODE, SEASONS)
         )
+    for unit in coordinator.topology.air_units:
+        regs = coordinator.data.air_units.get(unit)
+        if regs is None or regs[AIR_LEVEL] != AIR_NOT_AVAILABLE:
+            entities.append(AirLevelSelect(coordinator, unit))
     async_add_entities(entities)
 
 
@@ -76,3 +85,23 @@ class ZoneRegisterSelect(Smart365ZoneEntity, SelectEntity):
             )
         value = next(raw for raw, name in self._values.items() if name == option)
         await self.coordinator.async_write(zone_address(self.zone, self._field), value)
+
+
+class AirLevelSelect(Smart365AirUnitEntity, SelectEntity):
+    """Fan speed of an air unit: state from the feedback, command 9 registers later."""
+
+    _attr_translation_key = "air_level"
+    _attr_options = list(AIR_LEVELS.values())
+
+    def __init__(self, coordinator: Smart365Coordinator, unit: int) -> None:
+        super().__init__(coordinator, unit, "level")
+
+    @property
+    def current_option(self) -> str | None:
+        return AIR_LEVELS.get(self.air_regs[AIR_LEVEL])
+
+    async def async_select_option(self, option: str) -> None:
+        value = next(raw for raw, name in AIR_LEVELS.items() if name == option)
+        await self.coordinator.async_write(
+            air_address(self.unit, AIR_LEVEL + AIR_COMMAND_SHIFT), value
+        )

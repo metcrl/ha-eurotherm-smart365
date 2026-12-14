@@ -25,6 +25,16 @@ Questa versione richiede Home Assistant 2026.11 o successivo. La versione 0.1.1 
 - Tipo modulo, diagnostico: dice se il modulo ha la valvola miscelatrice.
 - Icone per modalità zona, stagione, boost aria e sensori di mandata e rugiada.
 
+### Unità aria e software del pannello 1.14
+
+La Rev.09 del manuale (1 agosto 2026, software del pannello 1.14.0 o successivo) espone le unità aria. All'avvio l'integrazione controlla se il pannello ha i registri nuovi; i pannelli con software precedente restano come prima.
+
+- Un dispositivo per ogni unità aria (VMC, deumidificatore), fino a 8: interruttori ricambio aria, deumidificazione, integrazione e sanificazione, selettore velocità ventilatore (1-3), temperature ingresso acqua, uscita aria, aria esterna e aria di mandata, stagione, errore di comunicazione e allarme. Lo stato viene dal registro di ritorno dell'unità, il comando va al registro di comando. Le funzioni e le sonde che l'unità non ha (valore 32767) non creano entità.
+- Per ogni zona: interruttore Sospensione, soglia di deumidificazione in raffrescamento (5-90 %), offset di integrazione in riscaldamento e raffrescamento (0-0,7 °C). Soglia e offset sono attivi solo se c'è almeno un'unità aria.
+- Per ogni modulo: Richiesta energia, cioè l'uscita A13 che chiama caldaia o pompa di calore.
+- Per ogni stanza: Stanza più sfavorita, diagnostico e disattivato di default.
+- Il boost ricambio aria di zona non esiste più nella Rev.09: sui pannelli 1.14 lo sostituiscono i comandi delle unità aria.
+
 ### Configurazione
 
 - Il campo Porta spiega cosa controllare se 502 non funziona: sul forum c'è un pannello configurato sulla 599.
@@ -33,7 +43,8 @@ Questa versione richiede Home Assistant 2026.11 o successivo. La versione 0.1.1 
 
 - L'integrazione segue la Rev.06 del manuale Eurotherm *SmartComfort 365 Modbus interface for home automation* (29/08/2023), condivisa nella [discussione del forum inDomus](https://github.com/indomus/forum/discussions/1439). La 0.1.1 era scritta sulla Rev.05 (21/02/2022).
 - Confrontando le due revisioni, tutti i registri usati hanno lo stesso indirizzo e lo stesso significato. La Rev.06 aggiunge una tabella per ogni zona e per ogni modulo, dove la Rev.05 dava solo la regola dell'offset.
-- Quelle tabelle, dalla zona 4 alla 8, non rispettano l'offset di 130 (480, 510, 640, 770, 900 invece di 490, 620, 750, 880, 1010). L'integrazione continua a usare l'offset e all'avvio controlla il registro Zone ID di ogni zona: se non coincide, scrive un avviso nel log. Serve un impianto con almeno 4 zone per sapere quale dei due è giusto.
+- La Rev.09 (1/08/2026) conferma il seriale nei registri 50 e 51 e dichiara gli indirizzi a base zero. Porta il massimo a 6 zone e 6 moduli e aggiunge i registri descritti sopra.
+- Quelle tabelle, dalla zona 4 alla 8, non rispettano l'offset di 130 (480, 510, 640, 770, 900 invece di 490, 620, 750, 880, 1010). L'integrazione continua a usare l'offset e all'avvio controlla il registro Zone ID di ogni zona: se non coincide, scrive un avviso nel log. Serve un impianto con almeno 4 zone per sapere quale dei due è giusto: anche la Rev.09 ripete sia le tabelle sia la regola.
 
 ### Per sviluppatori
 

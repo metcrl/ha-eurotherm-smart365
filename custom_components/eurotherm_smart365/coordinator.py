@@ -12,15 +12,18 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
+    AIR_BLOCK_LEN,
+    AIR_ROOM_MAP_1,
+    AIR_ROOM_MAP_2,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    MAX_AIR_UNITS,
     MAX_MODULES,
     MAX_ZONES,
     MODULE_BLOCK_LEN,
     MODULE_NUM_SENSORS,
     REG_NUM_ZONES,
     REG_OUTDOOR_TEMP,
-    REG_SERIAL_HIGH,
     ROOM_MANUAL_TEMP,
     ROOM_MODE,
     ROOM_MODE_MANUAL,
@@ -30,9 +33,13 @@ from .const import (
     ROOM_ZONE_ID,
     ROOMS_PER_MODULE,
     ZONE_BLOCK_LEN,
+    ZONE_DEHUM_THRESHOLD,
+    ZONE_EXT_FIELD,
+    ZONE_EXT_LEN,
     ZONE_ID,
     ZONE_MODULE_BITMAP,
     ZONE_OPERATIVE_MODE,
+    air_address,
     from_temperature,
     module_address,
     room_address,
@@ -75,6 +82,9 @@ class Topology:
     rooms: list[Room] = field(default_factory=list)
     # Zones not found at the expected address: reported in Repairs
     bad_zones: list[int] = field(default_factory=list)
+    # Panel software 1.14.0+ (Modbus Rev.09): extra zone, module and room registers
+    rev09: bool = False
+    air_units: list[int] = field(default_factory=list)
 
 
 @dataclass
@@ -85,6 +95,7 @@ class Smart365Data:
     zones: dict[int, list[int]] = field(default_factory=dict)
     modules: dict[int, list[int]] = field(default_factory=dict)
     rooms: dict[str, list[int]] = field(default_factory=dict)
+    air_units: dict[int, list[int]] = field(default_factory=dict)
 
 
 class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
@@ -126,31 +137,36 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
             )
         else:
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
-        # shortcut: unique_id uses registers 50-51, while Rev.06 suggests 51 (high) and 52 (low).
-        # Logged to check on a real panel before changing it (that needs an entry migration).
-        try:
-            serial = await self.client.read_registers(REG_SERIAL_HIGH, 3)
-            _LOGGER.debug("Serial registers 50-52: %s", serial)
-        except Smart365Error as err:
-            _LOGGER.debug("Serial registers 50-52 not readable: %s", err)
 
     async def _async_update_data(self) -> Smart365Data:
         client = self.client
         data = Smart365Data()
         try:
             data.outdoor_temp_raw = (await client.read_registers(REG_OUTDOOR_TEMP, 1))[0]
+            rev09 = self.topology.rev09
             for zone in self.topology.zones:
                 await self._read_block(
                     data.zones, zone, zone_address(zone), ZONE_BLOCK_LEN
                 )
+                if rev09 and zone in data.zones:
+                    ext: dict[int, list[int]] = {}
+                    await self._read_block(
+                        ext, zone, zone_address(zone, ZONE_EXT_FIELD), ZONE_EXT_LEN
+                    )
+                    if zone in ext:
+                        # 106 is in no table and is not read: pad it so fields index by offset
+                        data.zones[zone] += [0, *ext[zone]]
             for module in self.topology.modules:
                 await self._read_block(
-                    data.modules, module, module_address(module), MODULE_BLOCK_LEN
+                    data.modules, module, module_address(module), MODULE_BLOCK_LEN + rev09
                 )
             for room in self.topology.rooms:
                 await self._read_block(
-                    data.rooms, room.key, room_address(room.module, room.index), ROOM_BLOCK_LEN
+                    data.rooms, room.key, room_address(room.module, room.index),
+                    ROOM_BLOCK_LEN + rev09,
                 )
+            for unit in self.topology.air_units:
+                await self._read_block(data.air_units, unit, air_address(unit), AIR_BLOCK_LEN)
         except Smart365Error as err:
             raise UpdateFailed(str(err)) from err
         await self._keep_off_rooms_off(data)
@@ -271,4 +287,21 @@ async def discover(client: Smart365Client) -> Topology:
                 if index < num_sensors
             ]
         topology.rooms.extend(found)
+
+    # Rev.09 registers: a panel that answers zeros for unknown registers fails the range check.
+    try:
+        ext = await client.read_registers(zone_address(0, ZONE_EXT_FIELD), ZONE_EXT_LEN)
+        topology.rev09 = 5 <= ext[ZONE_DEHUM_THRESHOLD - ZONE_EXT_FIELD] <= 90
+    except Smart365ModbusException:
+        pass
+    if topology.rev09:
+        for unit in range(MAX_AIR_UNITS):
+            try:
+                regs = await client.read_registers(air_address(unit), AIR_BLOCK_LEN)
+            except Smart365ModbusException:
+                continue
+            # shortcut: an installed unit is taken to serve at least one room; the manual
+            # says nothing on empty slots. Check against a real panel's diagnostics.
+            if regs[AIR_ROOM_MAP_1] or regs[AIR_ROOM_MAP_2]:
+                topology.air_units.append(unit)
     return topology

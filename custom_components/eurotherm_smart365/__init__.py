@@ -72,10 +72,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: Smart365ConfigEntry) ->
 async def async_remove_config_entry_device(
     hass: HomeAssistant, entry: Smart365ConfigEntry, device: dr.DeviceEntry
 ) -> bool:
-    """Allow removing a zone or room device that discovery no longer finds."""
+    """Allow removing a zone, room or air unit device that discovery no longer finds."""
     topology = entry.runtime_data.topology
     panel_id = entry.unique_id or entry.entry_id
     in_use = {(DOMAIN, panel_id)}
     in_use |= {(DOMAIN, f"{panel_id}_zone{zone}") for zone in topology.zones}
     in_use |= {(DOMAIN, f"{panel_id}_room{room.key}") for room in topology.rooms}
+    in_use |= {(DOMAIN, f"{panel_id}_air{unit}") for unit in topology.air_units}
     return not device.identifiers & in_use

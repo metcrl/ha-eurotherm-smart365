@@ -76,6 +76,25 @@
           "mix": "Con miscelatrice",
           "no_mix": "Senza miscelatrice"
         }
+      },
+      "water_inlet_temperature": {
+        "name": "Temperatura ingresso acqua"
+      },
+      "air_outlet_temperature": {
+        "name": "Temperatura uscita aria"
+      },
+      "air_outdoor_temperature": {
+        "name": "Temperatura aria esterna"
+      },
+      "air_supply_temperature": {
+        "name": "Temperatura aria di mandata"
+      },
+      "air_operative_mode": {
+        "name": "Stagione",
+        "state": {
+          "heating": "Riscaldamento",
+          "cooling": "Raffrescamento"
+        }
       }
     },
     "binary_sensor": {
@@ -90,6 +109,18 @@
       },
       "high_humidity": {
         "name": "Umidità alta, raffrescamento bloccato"
+      },
+      "energy_request": {
+        "name": "Richiesta energia modulo {module}"
+      },
+      "worst_room": {
+        "name": "Stanza più sfavorita"
+      },
+      "air_communication": {
+        "name": "Errore di comunicazione"
+      },
+      "air_alarm": {
+        "name": "Allarme"
       }
     },
     "select": {
@@ -108,11 +139,34 @@
           "heating": "Riscaldamento",
           "cooling": "Raffrescamento"
         }
+      },
+      "air_level": {
+        "name": "Velocità ventilatore",
+        "state": {
+          "level_1": "1",
+          "level_2": "2",
+          "level_3": "3"
+        }
       }
     },
     "switch": {
       "air_boost": {
         "name": "Boost ricambio aria"
+      },
+      "suspension": {
+        "name": "Sospensione"
+      },
+      "renewal": {
+        "name": "Ricambio aria"
+      },
+      "dehumidification": {
+        "name": "Deumidificazione"
+      },
+      "integration": {
+        "name": "Integrazione aria"
+      },
+      "sanification": {
+        "name": "Sanificazione"
       }
     },
     "button": {
@@ -123,6 +177,15 @@
     "number": {
       "outdoor_temperature_input": {
         "name": "Ingresso temperatura esterna"
+      },
+      "heating_integration_offset": {
+        "name": "Offset integrazione riscaldamento"
+      },
+      "cooling_integration_offset": {
+        "name": "Offset integrazione raffrescamento"
+      },
+      "dehumidification_threshold": {
+        "name": "Soglia deumidificazione"
       }
     }
   },
