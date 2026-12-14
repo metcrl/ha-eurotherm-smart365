@@ -111,6 +111,8 @@ class FakeSmart365:
         self.mirror: dict[int, int] = {}  # a write also sets this status register
         self.malformed_next = False  # answer the next request with a broken frame
         self.stale_next = False  # send a late reply to an older request before the real one
+        self.silent = 0  # requests left unanswered, as a panel that hangs
+        self.requests = 0  # requests received, to measure the traffic of a command
         self.server: asyncio.base_events.Server | None = None
         self.port = 0
 
@@ -135,6 +137,10 @@ class FakeSmart365:
             writer.close()
 
     def _reply(self, tid: int, pid: int, unit: int, pdu: bytes) -> bytes:
+        self.requests += 1
+        if self.silent:
+            self.silent -= 1
+            return b""
         if self.malformed_next:
             self.malformed_next = False
             return struct.pack(">HHHB", tid, pid, 1, unit)  # length 1: no function code

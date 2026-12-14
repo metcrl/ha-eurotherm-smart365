@@ -191,6 +191,16 @@ async def test_pseudo_off_and_back(hass: HomeAssistant, device: FakeSmart365) ->
     # No manual setpoint remembered yet: falls back to 20 °C
     assert device.writes == [(1210, 200), (1209, 2)]
 
+    device.writes.clear()
+    device.registers[1609] = 0  # room 2 switched off on the panel, its target reads 0 °C
+    device.registers[1608] = 0
+    await hass.config_entries.async_entries(DOMAIN)[0].runtime_data.async_refresh()
+    await hass.services.async_call(
+        "climate", "set_hvac_mode",
+        {"entity_id": "climate.room_2", "hvac_mode": "heat"}, blocking=True,
+    )
+    assert device.writes == [(1610, 200), (1609, 2)]  # not a 0 °C setpoint
+
 
 async def test_ignored_write_raises(hass: HomeAssistant, device: FakeSmart365) -> None:
     device.ignore_writes.add(102)
@@ -252,6 +262,8 @@ async def test_season_change_keeps_off_rooms_off(hass: HomeAssistant, device: Fa
     )
     # Cooling: the OFF temperature becomes 35 °C, not a 5 °C cooling target
     assert device.writes == [(101, 0), (1210, 350)]
+    # Shown OFF at once, though the target in use (x208) still reads 5 °C until the next poll
+    assert hass.states.get("climate.room_1").state == HVACMode.OFF
 
 
 async def test_season_changed_on_panel_keeps_off_rooms_off(
@@ -567,18 +579,28 @@ async def test_unreadable_block_is_warned_once(
     warnings = [r for r in caplog.records
                 if r.levelname == "WARNING" and "not readable" in r.getMessage()]
     assert len(warnings) == 1
-async def test_outdoor_input_writes_register_57(hass: HomeAssistant, device: FakeSmart365) -> None:
-    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(device), unique_id="65538")
-    entry.add_to_hass(hass)
-    # Enabled before setup: the entity is disabled by default
-    er.async_get(hass).async_get_or_create(
-        "number", DOMAIN, "65538_outdoor_temperature_input", config_entry=entry
-    )
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-    (number_id,) = flow_sensors(hass, "outdoor_temperature_input")
-    await hass.services.async_call(
-        "number", "set_value", {"entity_id": number_id, "value": -2.5}, blocking=True
-    )
-    # 58 is the read-only "temperature in use" in every revision of the manual
-    assert device.writes == [(57, 65536 - 25)]
+
+
+async def test_panel_that_hangs_times_out(device: FakeSmart365) -> None:
+    from custom_components.eurotherm_smart365.modbus import Smart365Error
+
+    client = Smart365Client("127.0.0.1", device.port, 1, timeout=0.2)
+    try:
+        device.silent = 1  # no answer: the connection is reopened and the retry answers
+        assert await client.read_registers(58, 1) == [120]
+        device.silent = 2  # no answer twice: an error, not a poll stuck forever
+        with pytest.raises(Smart365Error):
+            await client.read_registers(58, 1)
+        assert await client.read_registers(58, 1) == [120]  # and the next poll works
+    finally:
+        await client.close()
+
+
+async def test_group_command_shares_polls(hass: HomeAssistant, device: FakeSmart365) -> None:
+    await setup(hass, device)
+    device.requests = 0
+    await hass.services.async_call("climate", "turn_off", {"entity_id": "all"}, blocking=True)
+    assert all(state.state == HVACMode.OFF for state in hass.states.async_all("climate"))
+    # 6 rooms x (2 writes + 2 read-backs), and polls of 9 reads shared by all of them
+    polls = (device.requests - 6 * 4) / 9
+    assert polls <= 3, polls

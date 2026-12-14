@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field
 import logging
 
@@ -122,6 +123,9 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
         self.device_ids: dict[str, str] = {}
         # Blocks already reported as unreadable: warned once, then logged at debug level
         self._unreadable: set[int] = set()
+        # Polls started by async_write, counted to tell a writer whether one began after it
+        self._poll_lock = asyncio.Lock()
+        self._write_polls = 0
 
     async def _async_setup(self) -> None:
         try:
@@ -200,6 +204,8 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
             except HomeAssistantError as err:
                 _LOGGER.warning("Room %s: cannot keep it off after the season change: %s",
                                 room.number, err)
+            else:
+                room_regs[ROOM_MANUAL_TEMP] = from_temperature(setback)  # shown OFF at once
 
     async def _read_block(self, store: dict, key: object, address: int, count: int) -> None:
         """Read a block; a Modbus exception only makes that block unavailable."""
@@ -234,15 +240,20 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
             )
 
     async def async_write(self, address: int, value: int, verify: bool = True) -> None:
-        """Write a register and refresh the data.
+        """Write a register, then wait for a poll that started after the write.
 
         Not debounced: checks such as "zone off" read this data, so a command right after
-        another (zone on, then room on) must see the first one's effect.
+        another (zone on, then room on) must see the first one's effect. Writes that end
+        while a poll runs share the next one: a command on 48 rooms costs 2 polls, not 48.
         """
         try:
             await self.client_write(address, value, verify)
         finally:
-            await self.async_refresh()
+            mark = self._write_polls
+            async with self._poll_lock:
+                if self._write_polls == mark:  # else a poll began after this write and is done
+                    self._write_polls += 1
+                    await self.async_refresh()
 
 
 async def discover(client: Smart365Client) -> Topology:
@@ -267,7 +278,7 @@ async def discover(client: Smart365Client) -> Topology:
                 break
         else:
             topology.bad_zones.append(zone)
-            _LOGGER.warning("Zone %s: Zone ID not found at %s, readable: %s", zone, candidates,
+            _LOGGER.warning("Zone %s: Zone ID not found at %s, readable: %s", zone + 1, candidates,
                             {base: regs[ZONE_ID] for base, regs in found.items()})
         if not found:
             continue
