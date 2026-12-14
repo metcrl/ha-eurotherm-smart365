@@ -59,7 +59,7 @@ async def test_config_flow_cannot_connect(hass: HomeAssistant, device: FakeSmart
 
 
 async def test_setup_discovers_rooms(hass: HomeAssistant, device: FakeSmart365) -> None:
-    await setup(hass, device)
+    entry = await setup(hass, device)
     climates = hass.states.async_entity_ids("climate")
     assert len(climates) == 6
     state = hass.states.get("climate.room_1")
@@ -72,7 +72,8 @@ async def test_setup_discovers_rooms(hass: HomeAssistant, device: FakeSmart365) 
     assert not [s for s in hass.states.async_entity_ids("sensor") if "humidity" in s]
     registry = er.async_get(hass)
     assert registry.async_get("switch.zone_1_air_renewal_boost").disabled
-    room = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, "65538_room0_0")})
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    (room,) = [d for d in devices if (DOMAIN, "65538_room0_0") in d.identifiers]
     assert room.name == "Room 1"  # translated device name
     assert not [key for key in ir.async_get(hass).issues if key[0] == DOMAIN]  # zone 1 answers
 
