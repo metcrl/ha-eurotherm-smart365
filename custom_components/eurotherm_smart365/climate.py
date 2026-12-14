@@ -12,7 +12,7 @@ from homeassistant.components.climate import (
 )
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
@@ -144,6 +144,10 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Switch between the weekly program and manual mode."""
+        zone = self.zone_regs
+        if hvac_mode != HVACMode.OFF and zone is not None and zone[ZONE_MODE] == ZONE_MODE_OFF:
+            # The room would stay off with no feedback: the zone must be turned on first.
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="zone_off")
         if hvac_mode == HVACMode.AUTO:
             await self.coordinator.async_write(
                 room_address(self.room.module, self.room.index, ROOM_MODE), ROOM_MODE_AUTO

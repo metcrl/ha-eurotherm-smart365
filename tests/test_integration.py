@@ -102,6 +102,15 @@ async def test_zone_off_and_season(hass: HomeAssistant, device: FakeSmart365) ->
     assert device.writes == [(102, 1)]
     await hass.async_block_till_done()
     assert hass.states.get("climate.stanza_1").state == HVACMode.OFF
+    # Turning the room on would do nothing while the zone is off: say so
+    from homeassistant.exceptions import ServiceValidationError
+
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(
+            "climate", "turn_on", {"entity_id": "climate.stanza_1"}, blocking=True
+        )
+    assert err.value.translation_key == "zone_off"
+    assert device.writes == [(102, 1)]
 
     device.registers[101] = 0
     await hass.config_entries.async_reload(
@@ -423,6 +432,7 @@ async def test_diagnostics(hass: HomeAssistant, device: FakeSmart365) -> None:
     assert len(data["topology"]["rooms"]) == 6
     assert data["registers"]["1145"] == 300  # module 1 flow setpoint
     assert "1200" in data["registers"] and "480" not in data["registers"]
+    assert "50" not in data["registers"] and "51" not in data["registers"]  # serial number
     assert data["error"] is None
     json.dumps(data)  # HA serialises it as JSON
 

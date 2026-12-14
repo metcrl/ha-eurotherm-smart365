@@ -70,7 +70,7 @@ Compaiono solo le funzioni e le sonde che l'unità ha davvero. Gli interruttori 
 
 ## Se qualcosa non va
 
-**Dati diagnostici**: Impostazioni → Dispositivi e servizi → Eurotherm Smart365 → menu ⋮ → **Scarica dati diagnostici**. Contengono quello che l'integrazione ha trovato e i valori grezzi dei registri del pannello. L'indirizzo IP viene tolto in automatico.
+**Dati diagnostici**: Impostazioni → Dispositivi e servizi → Eurotherm Smart365 → menu ⋮ → **Scarica dati diagnostici**. Contengono quello che l'integrazione ha trovato e i valori grezzi dei registri del pannello. L'indirizzo IP e il numero di serie vengono tolti in automatico.
 
 Il manuale dà due indirizzi diversi per le zone dalla 4 in poi: l'integrazione li prova entrambi. Se una zona non risponde a nessuno dei due, in Impostazioni → Riparazioni compare un avviso che chiede di mandare i dati diagnostici.
 

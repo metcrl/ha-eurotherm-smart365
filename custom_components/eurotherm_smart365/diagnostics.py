@@ -34,6 +34,8 @@ async def async_get_config_entry_diagnostics(
             error = f"stopped at register {address}: {err}"  # panel unreachable: do not wait on every block
             break
         registers.update((str(a), v) for a, v in zip(range(address, address + count), values))
+    for address in ("50", "51"):  # serial number: testers post this file publicly
+        registers.pop(address, None)
     return {
         "entry": async_redact_data(dict(entry.data), {CONF_HOST}),
         "topology": asdict(coordinator.topology),
