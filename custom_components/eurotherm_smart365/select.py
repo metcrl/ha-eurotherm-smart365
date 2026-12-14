@@ -21,7 +21,6 @@ from .const import (
     ZONE_MODE_OFF,
     ZONE_OPERATIVE_MODE,
     air_address,
-    zone_address,
 )
 from .coordinator import Smart365ConfigEntry, Smart365Coordinator
 from .entity import Smart365AirUnitEntity, Smart365ZoneEntity
@@ -84,7 +83,7 @@ class ZoneRegisterSelect(Smart365ZoneEntity, SelectEntity):
                 translation_domain=DOMAIN, translation_key="holiday_read_only"
             )
         value = next(raw for raw, name in self._values.items() if name == option)
-        await self.coordinator.async_write(zone_address(self.zone, self._field), value)
+        await self.write_zone(self._field, value)
 
 
 class AirLevelSelect(Smart365AirUnitEntity, SelectEntity):

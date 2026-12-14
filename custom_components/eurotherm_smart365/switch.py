@@ -19,7 +19,6 @@ from .const import (
     ZONE_SUSPENSION_REQUEST,
     ZONE_SUSPENSION_STATUS,
     air_address,
-    zone_address,
 )
 from .coordinator import Smart365ConfigEntry, Smart365Coordinator
 from .entity import Smart365AirUnitEntity, Smart365ZoneEntity
@@ -70,10 +69,10 @@ class AirBoostSwitch(Smart365ZoneEntity, SwitchEntity):
         return self.zone_regs[ZONE_AIR_BOOST] == 1
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self.coordinator.async_write(zone_address(self.zone, ZONE_AIR_BOOST), 1)
+        await self.write_zone(ZONE_AIR_BOOST, 1)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.coordinator.async_write(zone_address(self.zone, ZONE_AIR_BOOST), 0)
+        await self.write_zone(ZONE_AIR_BOOST, 0)
 
 
 class ZoneSuspensionSwitch(Smart365ZoneEntity, SwitchEntity):
@@ -90,10 +89,10 @@ class ZoneSuspensionSwitch(Smart365ZoneEntity, SwitchEntity):
         return self.zone_regs[ZONE_SUSPENSION_STATUS] == 1
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self.coordinator.async_write(zone_address(self.zone, ZONE_SUSPENSION_REQUEST), 1)
+        await self.write_zone(ZONE_SUSPENSION_REQUEST, 1)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.coordinator.async_write(zone_address(self.zone, ZONE_SUSPENSION_REQUEST), 0)
+        await self.write_zone(ZONE_SUSPENSION_REQUEST, 0)
 
 
 class AirUnitSwitch(Smart365AirUnitEntity, SwitchEntity):

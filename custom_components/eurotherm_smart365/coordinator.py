@@ -39,6 +39,7 @@ from .const import (
     ZONE_ID,
     ZONE_MODULE_BITMAP,
     ZONE_OPERATIVE_MODE,
+    ZONE_TABLE,
     air_address,
     from_temperature,
     module_address,
@@ -80,7 +81,9 @@ class Topology:
     zones: list[int] = field(default_factory=list)
     modules: list[int] = field(default_factory=list)
     rooms: list[Room] = field(default_factory=list)
-    # Zones not found at the expected address: reported in Repairs
+    # First register of each zone: the 130 offset or the manual's zone table
+    zone_base: dict[int, int] = field(default_factory=dict)
+    # Zones found at neither address: reported in Repairs
     bad_zones: list[int] = field(default_factory=list)
     # Panel software 1.14.0+ (Modbus Rev.09): extra zone, module and room registers
     rev09: bool = False
@@ -145,14 +148,11 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
             data.outdoor_temp_raw = (await client.read_registers(REG_OUTDOOR_TEMP, 1))[0]
             rev09 = self.topology.rev09
             for zone in self.topology.zones:
-                await self._read_block(
-                    data.zones, zone, zone_address(zone), ZONE_BLOCK_LEN
-                )
+                base = self.zone_address(zone)
+                await self._read_block(data.zones, zone, base, ZONE_BLOCK_LEN)
                 if rev09 and zone in data.zones:
                     ext: dict[int, list[int]] = {}
-                    await self._read_block(
-                        ext, zone, zone_address(zone, ZONE_EXT_FIELD), ZONE_EXT_LEN
-                    )
+                    await self._read_block(ext, zone, base + ZONE_EXT_FIELD, ZONE_EXT_LEN)
                     if zone in ext:
                         # 106 is in no table and is not read: pad it so fields index by offset
                         data.zones[zone] += [0, *ext[zone]]
@@ -171,6 +171,10 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
             raise UpdateFailed(str(err)) from err
         await self._keep_off_rooms_off(data)
         return data
+
+    def zone_address(self, zone: int, field: int = 0) -> int:
+        """Return the register address of a zone field, as found by discovery."""
+        return self.topology.zone_base.get(zone, zone_address(zone)) + field
 
     async def _keep_off_rooms_off(self, data: Smart365Data) -> None:
         """Move rooms emulating OFF to the current season's OFF temperature.
@@ -239,22 +243,27 @@ async def discover(client: Smart365Client) -> Topology:
 
     modules: set[int] = set()
     for zone in topology.zones:
-        try:
-            zone_id = (await client.read_registers(zone_address(zone, ZONE_ID), 1))[0]
-            bitmap = (await client.read_registers(zone_address(zone, ZONE_MODULE_BITMAP), 1))[0]
-        except Smart365ModbusException as err:
-            # Zones 4+ may sit elsewhere (see the Rev.06 note in const.py): keep the others.
-            _LOGGER.warning("Zone %s: registers not readable, address formula may be wrong: %s",
-                            zone, err)
+        # Zones 4+ have two addresses in the manual (see ZONE_TABLE): keep the one whose
+        # Zone ID matches, else the offset one if readable, flagged for Repairs.
+        candidates = list(dict.fromkeys((zone_address(zone), ZONE_TABLE[zone])))
+        found: dict[int, list[int]] = {}
+        for base in candidates:
+            try:
+                found[base] = await client.read_registers(base, ZONE_BLOCK_LEN)
+            except Smart365ModbusException:
+                continue
+            if found[base][ZONE_ID] == zone:
+                found = {base: found[base]}
+                break
+        else:
             topology.bad_zones.append(zone)
+            _LOGGER.warning("Zone %s: Zone ID not found at %s, readable: %s", zone, candidates,
+                            {base: regs[ZONE_ID] for base, regs in found.items()})
+        if not found:
             continue
-        if zone_id != zone:
-            topology.bad_zones.append(zone)
-            _LOGGER.warning(
-                "Zone %s: register %s holds Zone ID %s, the address formula may be wrong",
-                zone, zone_address(zone, ZONE_ID), zone_id,
-            )
-        modules.update(m for m in range(MAX_MODULES) if bitmap & (1 << m))
+        base, regs = next(iter(found.items()))
+        topology.zone_base[zone] = base
+        modules.update(m for m in range(MAX_MODULES) if regs[ZONE_MODULE_BITMAP] & (1 << m))
     if not modules:
         modules = {0}
     topology.modules = sorted(modules)

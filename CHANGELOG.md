@@ -10,7 +10,7 @@ Questa versione richiede Home Assistant 2026.11 o successivo. La versione 0.1.1 
 - Le stanze si possono spegnere da Home Assistant. Il pannello non permette di spegnere una singola stanza via Modbus, quindi `Spento` mette la stanza in manuale a 5 °C in riscaldamento o a 35 °C in raffrescamento. Riaccendendola torna l'ultima temperatura manuale, oppure 20 °C o 25 °C se non è nota.
 - Quando cambia la stagione, le stanze spente restano spente: la temperatura passa da 5 °C a 35 °C, o il contrario. Funziona se la stagione cambia da Home Assistant, dal pannello o dall'app, anche mentre Home Assistant è spento.
 - Se il pannello ignora una modifica, Home Assistant mostra un errore invece di far finta che sia andata a buon fine. Gli utenti lo hanno segnalato per lo spegnimento di zona e per il boost aria dopo l'aggiornamento 2024 dell'app.
-- Se una zona non risponde all'indirizzo previsto, in Impostazioni → Riparazioni compare un avviso che chiede di mandare i dati diagnostici. Il manuale dà due formule diverse per gli indirizzi dalla zona 5 in poi.
+- Il manuale dà due indirizzi diversi per le zone dalla 4 in poi: l'integrazione li prova entrambi e usa quello in cui il registro Zone ID coincide. Se una zona non risponde a nessuno dei due, in Impostazioni → Riparazioni compare un avviso che chiede di mandare i dati diagnostici.
 - Se una zona, un modulo o una stanza non risponde, diventa non disponibile solo quella. Prima si bloccava l'intera integrazione.
 - I dispositivi di stanze o zone che il pannello non ha più si possono eliminare da Home Assistant.
 - Se il pannello manda una risposta Modbus incompleta, l'integrazione riapre la connessione e ripete la richiesta. Prima la connessione poteva restare sfasata.
@@ -35,6 +35,10 @@ La Rev.09 del manuale (1 agosto 2026, software del pannello 1.14.0 o successivo)
 - Per ogni stanza: Stanza più sfavorita, diagnostico e disattivato di default.
 - Il boost ricambio aria di zona non esiste più nella Rev.09: sui pannelli 1.14 lo sostituiscono i comandi delle unità aria.
 
+### Correzioni
+
+- Ingresso temperatura esterna scriveva nel registro 58, che è in sola lettura: ora scrive nel 57, come indicano tutte le revisioni del manuale. Il valore mostrato resta il 58, cioè la temperatura che il pannello sta usando.
+
 ### Configurazione
 
 - Il campo Porta spiega cosa controllare se 502 non funziona: sul forum c'è un pannello configurato sulla 599.
@@ -44,7 +48,7 @@ La Rev.09 del manuale (1 agosto 2026, software del pannello 1.14.0 o successivo)
 - L'integrazione segue la Rev.06 del manuale Eurotherm *SmartComfort 365 Modbus interface for home automation* (29/08/2023), condivisa nella [discussione del forum inDomus](https://github.com/indomus/forum/discussions/1439). La 0.1.1 era scritta sulla Rev.05 (21/02/2022).
 - Confrontando le due revisioni, tutti i registri usati hanno lo stesso indirizzo e lo stesso significato. La Rev.06 aggiunge una tabella per ogni zona e per ogni modulo, dove la Rev.05 dava solo la regola dell'offset.
 - La Rev.09 (1/08/2026) conferma il seriale nei registri 50 e 51 e dichiara gli indirizzi a base zero. Porta il massimo a 6 zone e 6 moduli e aggiunge i registri descritti sopra.
-- Quelle tabelle, dalla zona 4 alla 8, non rispettano l'offset di 130 (480, 510, 640, 770, 900 invece di 490, 620, 750, 880, 1010). L'integrazione continua a usare l'offset e all'avvio controlla il registro Zone ID di ogni zona: se non coincide, scrive un avviso nel log. Serve un impianto con almeno 4 zone per sapere quale dei due è giusto: anche la Rev.09 ripete sia le tabelle sia la regola.
+- Quelle tabelle, dalla zona 4 alla 8, non rispettano l'offset di 130 (480, 510, 640, 770, 900 invece di 490, 620, 750, 880, 1010). Anche la Rev.09 ripete sia le tabelle sia la regola. All'avvio l'integrazione prova prima l'offset, poi la tabella, e tiene l'indirizzo in cui il registro Zone ID coincide con la zona.
 
 ### Per sviluppatori
 

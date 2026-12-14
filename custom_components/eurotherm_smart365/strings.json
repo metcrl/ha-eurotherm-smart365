@@ -206,7 +206,7 @@
   "issues": {
     "zone_address": {
       "title": "Some zones were not found at the expected address",
-      "description": "Zone(s) {zones} did not answer at the register address the integration expects. Their entities stay unavailable. The Modbus manual gives two different address formulas for zones from 5 on, so this panel may be using the other one.\n\nPlease download the diagnostics (Settings > Devices & services > Eurotherm Smart365 > ⋮ > Download diagnostics) and attach them to a report on the integration's GitHub page: they contain what is needed to fix it."
+      "description": "Zone(s) {zones} did not answer at either register address the Modbus manual gives for them (the 130 offset rule and the zone tables). Their entities stay unavailable.\n\nPlease download the diagnostics (Settings > Devices & services > Eurotherm Smart365 > ⋮ > Download diagnostics) and attach them to a report on the integration's GitHub page: they contain what is needed to fix it."
     }
   }
 }

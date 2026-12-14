@@ -33,6 +33,10 @@ class Smart365ZoneEntity(Smart365Entity):
     # Highest zone register the entity reads: Rev.09 fields come from a second block
     _zone_field = 0
 
+    async def write_zone(self, field: int, value: int) -> None:
+        """Write a register of this zone, at the address discovery found."""
+        await self.coordinator.async_write(self.coordinator.zone_address(self.zone, field), value)
+
     @property
     def zone_regs(self) -> list[int] | None:
         """Raw registers of this zone."""

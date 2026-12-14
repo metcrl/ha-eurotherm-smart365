@@ -25,7 +25,8 @@ CONF_UNIT_ID = "unit_id"
 
 # System information
 REG_SERIAL_HIGH = 50
-REG_OUTDOOR_TEMP = 58
+REG_OUTDOOR_TEMP_WRITE = 57  # RW, valid 1 h, then the panel uses its default
+REG_OUTDOOR_TEMP = 58  # RO, the temperature in use
 REG_NUM_ZONES = 59
 
 # Zone registers (zone n is at offset ZONE_OFFSET * n)
@@ -125,18 +126,19 @@ AIR_COMMUNICATION = 18  # 0 = error
 AIR_ALARMS = range(19, 28)  # bit maps, decoded only in the air unit's own manual
 AIR_NOT_AVAILABLE = 32767  # feedback or measurement the unit does not have
 
-# Rev.06 and Rev.09 zone tables: 100, 230, 360, 480, 510, 640, 770, 900. From zone 4 on
-# they break the 130 offset (490, 620, 750, 880, 1010), which both still state. We follow
-# the offset, as Rev.05 does, and discovery warns when the Zone ID register does not match.
+# Rev.06 and Rev.09 zone tables: from zone 4 on they break the 130 offset (490, 620, 750,
+# 880, 1010), which both still state. Discovery tries the offset first, then the table, and
+# keeps the address whose Zone ID register matches.
+ZONE_TABLE = (100, 230, 360, 480, 510, 640, 770, 900)
 
 # Register blocks in the diagnostics dump: every address used here plus the zone
 # tables printed in Rev.06, to settle which zone formula is right on real panels.
 DUMP_BLOCKS = (
     [(50, 10)]
     + [(REG_ZONE_BASE + ZONE_OFFSET * zone, ZONE_BLOCK_LEN) for zone in range(MAX_ZONES)]
-    + [(address, ZONE_BLOCK_LEN) for address in (480, 510, 640, 770, 900)]
+    + [(address, ZONE_BLOCK_LEN) for address in ZONE_TABLE[3:]]
     + [(REG_ZONE_BASE + ZONE_OFFSET * zone + ZONE_EXT_FIELD, ZONE_EXT_LEN) for zone in range(MAX_ZONES)]
-    + [(address + ZONE_EXT_FIELD, ZONE_EXT_LEN) for address in (480, 510, 640)]
+    + [(address + ZONE_EXT_FIELD, ZONE_EXT_LEN) for address in ZONE_TABLE[3:]]
     + [(REG_MODULE_BASE + MODULE_OFFSET * module, MODULE_BLOCK_LEN) for module in range(MAX_MODULES)]
     + [(REG_MODULE_BASE + MODULE_OFFSET * module + MODULE_ENERGY_REQUEST, 1) for module in range(MAX_MODULES)]
     + [
