@@ -20,7 +20,7 @@ Con Home Assistant più vecchio della 2026.11 la 0.2.0 non si installa: resta su
 
 ## Installazione
 
-1. Aggiungi il repository `https://github.com/pls70/ha-eurotherm-smart365`:
+1. Aggiungi il repository `https://github.com/metcrl/ha-eurotherm-smart365`:
    - **con il Marketplace** (Impostazioni → Marketplace, presente in Home Assistant 2026.12): premi **Aggiungi dal collegamento** in alto a destra, incolla l'indirizzo e conferma;
    - **con HACS**: menu ⋮ → **Repository personalizzati**, incolla l'indirizzo e scegli il tipo **Integrazione**.
 2. Cerca "Eurotherm Smart365", aprila e premi **Installa** (in HACS **Scarica**). Se Home Assistant chiede di riavviare, riavvialo.
