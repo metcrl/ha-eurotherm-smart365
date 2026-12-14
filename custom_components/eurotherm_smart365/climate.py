@@ -68,8 +68,9 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
     _attr_translation_key = "room"
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_target_temperature_step = 0.5
-    _attr_min_temp = 5
-    _attr_max_temp = 35
+    # 5 and 35 °C are the emulated OFF (SETBACK): a user setpoint there would be taken for OFF
+    _attr_min_temp = 5.5
+    _attr_max_temp = 34.5
     _attr_supported_features = (
         ClimateEntityFeature.TARGET_TEMPERATURE
         | ClimateEntityFeature.TURN_OFF

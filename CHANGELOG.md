@@ -38,6 +38,9 @@ La Rev.09 del manuale (1 agosto 2026, software del pannello 1.14.0 o successivo)
 ### Correzioni
 
 - Ingresso temperatura esterna scriveva nel registro 58, che è in sola lettura: ora scrive nel 57, come indicano tutte le revisioni del manuale. Il valore mostrato resta il 58, cioè la temperatura che il pannello sta usando.
+- Il termostato accetta temperature da 5,5 a 34,5 °C. 5 e 35 °C sono le temperature usate per lo spegnimento: impostate a mano, al primo aggiornamento la stanza veniva spenta.
+- Un blocco di registri che non risponde (una zona, un'unità aria spenta) viene segnalato nel log una sola volta, non ogni 30 secondi.
+- I registri della Rev.09 si usano solo se rispondono quelli di zona, modulo e stanza: un software del pannello che ne avesse solo una parte non rende più non disponibili tutte le stanze.
 
 ### Configurazione
 

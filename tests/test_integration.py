@@ -493,3 +493,42 @@ async def test_old_panel_answering_zeros_is_not_rev09(
     assert flow_sensors(hass, "zone0_air_boost")
     assert not flow_sensors(hass, "zone0_suspension")
     assert not flow_sensors(hass, "energy_request")
+
+
+async def test_rev09_needs_the_room_register_too(
+    hass: HomeAssistant, rev09_device: FakeSmart365
+) -> None:
+    del rev09_device.registers[1211]  # zone registers present, room x211 missing
+    entry = await setup(hass, rev09_device)
+    assert not entry.runtime_data.topology.rev09
+    assert not [e for e in hass.states.async_entity_ids("climate")
+                if hass.states.get(e).state == "unavailable"]
+    assert not flow_sensors(hass, "zone0_suspension")
+
+
+async def test_setpoint_on_the_off_temperature_is_refused(
+    hass: HomeAssistant, device: FakeSmart365
+) -> None:
+    from homeassistant.exceptions import ServiceValidationError
+
+    await setup(hass, device)
+    for temperature in (5, 35):  # the emulated OFF of heating and cooling
+        with pytest.raises(ServiceValidationError):
+            await hass.services.async_call(
+                "climate", "set_temperature",
+                {"entity_id": "climate.stanza_1", "temperature": temperature}, blocking=True,
+            )
+    assert device.writes == []
+
+
+async def test_unreadable_block_is_warned_once(
+    hass: HomeAssistant, device: FakeSmart365, caplog: pytest.LogCaptureFixture
+) -> None:
+    entry = await setup(hass, device)
+    for address in range(1200 + 400 * 3, 1200 + 400 * 3 + 11):
+        del device.registers[address]
+    for _ in range(3):
+        await entry.runtime_data.async_refresh()
+    warnings = [r for r in caplog.records
+                if r.levelname == "WARNING" and "not readable" in r.getMessage()]
+    assert len(warnings) == 1

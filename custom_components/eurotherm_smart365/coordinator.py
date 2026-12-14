@@ -120,6 +120,8 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
         self.topology = Topology()
         # Registry ids of the panel and zone devices, filled in by async_setup_entry
         self.device_ids: dict[str, str] = {}
+        # Blocks already reported as unreadable: warned once, then logged at debug level
+        self._unreadable: set[int] = set()
 
     async def _async_setup(self) -> None:
         try:
@@ -204,7 +206,11 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
         try:
             store[key] = await self.client.read_registers(address, count)
         except Smart365ModbusException as err:
-            _LOGGER.warning("Registers %s..%s not readable: %s", address, address + count - 1, err)
+            log = _LOGGER.debug if address in self._unreadable else _LOGGER.warning
+            self._unreadable.add(address)
+            log("Registers %s..%s not readable: %s", address, address + count - 1, err)
+        else:
+            self._unreadable.discard(address)
 
     async def client_write(self, address: int, value: int, verify: bool = True) -> None:
         """Write a register without refreshing, reading it back unless verify is False."""
@@ -298,8 +304,14 @@ async def discover(client: Smart365Client) -> Topology:
         topology.rooms.extend(found)
 
     # Rev.09 registers: a panel that answers zeros for unknown registers fails the range check.
+    # Polling then reads one more register per module and room: check those blocks too, or
+    # a panel without them would lose every room.
     try:
         ext = await client.read_registers(zone_address(0, ZONE_EXT_FIELD), ZONE_EXT_LEN)
+        await client.read_registers(module_address(topology.modules[0]), MODULE_BLOCK_LEN + 1)
+        if topology.rooms:
+            room = topology.rooms[0]
+            await client.read_registers(room_address(room.module, room.index), ROOM_BLOCK_LEN + 1)
         topology.rev09 = 5 <= ext[ZONE_DEHUM_THRESHOLD - ZONE_EXT_FIELD] <= 90
     except Smart365ModbusException:
         pass
