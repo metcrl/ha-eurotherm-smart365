@@ -59,7 +59,7 @@ class Smart365RoomEntity(Smart365Entity):
             manufacturer=MANUFACTURER,
             model="Stanza",
             translation_key="room",
-            translation_placeholders={"number": str(room.number)},
+            translation_placeholders=room.label,
             via_device_id=coordinator.device_ids.get(
                 f"{self._entry_id}_zone{room.zone}", coordinator.device_ids.get(self._entry_id)
             ),

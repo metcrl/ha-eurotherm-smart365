@@ -234,7 +234,11 @@ class AirTemperatureSensor(Smart365AirUnitEntity, SensorEntity):
         # shortcut: the manual gives 0..32767 with no sign rule; the panel-wide one (> 60000
         # is negative) is assumed. Check an outdoor reading below 0 °C on a real unit.
         raw = self.air_regs[self._field]
-        return None if raw == AIR_NOT_AVAILABLE else to_temperature(raw)
+        if raw == AIR_NOT_AVAILABLE or (self._field == AIR_OUTLET_TEMP and raw == 0):
+            # shortcut: units without an outlet probe were seen sending 0, not 32767 (four
+            # units, 2026-12); exhaust air is never 0.0 °C. Revisit if a unit really reads 0.
+            return None
+        return to_temperature(raw)
 
 
 class AirModeSensor(Smart365AirUnitEntity, SensorEntity):

@@ -41,7 +41,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: Smart365ConfigEntry) -> 
         identifiers={(DOMAIN, panel_id)},
         manufacturer=MANUFACTURER,
         model=MODEL,
-        name=MODEL,
+        name=entry.title,  # tells two panels apart once the user renames the entry
         serial_number=entry.unique_id,
     )
     coordinator.device_ids[panel_id] = panel.id

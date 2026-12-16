@@ -1,5 +1,11 @@
 # Modifiche
 
+## Non ancora pubblicata
+
+- Le stanze si chiamano "Modulo 1 stanza 1", "Modulo 2 stanza 1"… invece di "Stanza 1", "Stanza 9"…: la numerazione riparte da 1 in ogni modulo, senza buchi. Le stanze già rinominate e gli ID delle entità esistenti non cambiano.
+- Il dispositivo del pannello prende il nome della voce dell'integrazione: con due pannelli basta rinominare le voci per distinguerli.
+- La temperatura di uscita aria delle unità aria risulta sconosciuta quando il pannello manda 0: le unità senza quella sonda mandano 0 invece del valore "non disponibile".
+
 ## 0.2.0 (14 dicembre 2026)
 
 Questa versione richiede **Home Assistant 2026.11** o successivo; la 0.1.1 funzionava dalla 2025.1. Funziona con qualsiasi software del pannello; le unità aria e le altre funzioni della Rev.09 richiedono il software del pannello **1.14.0** o successivo.

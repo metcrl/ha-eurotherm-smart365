@@ -70,9 +70,9 @@ class Room:
         return f"{self.module}_{self.index}"
 
     @property
-    def number(self) -> int:
-        """1-based room number across all modules."""
-        return self.module * ROOMS_PER_MODULE + self.index + 1
+    def label(self) -> dict[str, str]:
+        """1-based module and room numbers, as the panel shows them."""
+        return {"module": str(self.module + 1), "number": str(self.index + 1)}
 
 
 @dataclass
@@ -202,8 +202,8 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
             try:
                 await self.client_write(address, from_temperature(setback))
             except HomeAssistantError as err:
-                _LOGGER.warning("Room %s: cannot keep it off after the season change: %s",
-                                room.number, err)
+                _LOGGER.warning("Module %s room %s: cannot keep it off after the season change: %s",
+                                room.module + 1, room.index + 1, err)
             else:
                 room_regs[ROOM_MANUAL_TEMP] = from_temperature(setback)  # shown OFF at once
 

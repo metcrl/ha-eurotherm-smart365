@@ -27,7 +27,9 @@ Con Home Assistant più vecchio della 2026.11 la 0.2.0 non si installa: resta su
 3. Vai in Impostazioni → Dispositivi e servizi → **Aggiungi integrazione** → Eurotherm Smart365. Con il Marketplace, se non serve il riavvio, la configurazione si apre da sola subito dopo l'installazione.
 4. Inserisci l'indirizzo IP del pannello (sul pannello: Impostazioni → Rete). Lascia porta e ID unità come sono.
 
-Le stanze compaiono come "Stanza 1", "Stanza 2"… Confronta le temperature con l'app Smart365 e rinominale.
+Le stanze compaiono come "Modulo 1 stanza 1", "Modulo 1 stanza 2"…, numerate dentro ogni modulo. Confronta le temperature con l'app Smart365 e rinominale.
+
+Con più pannelli, rinomina ciascuna voce dell'integrazione (per esempio "Smart365 piano terra"): il dispositivo del pannello prende quel nome al riavvio successivo.
 
 Se non si collega: il Modbus va attivato nel menu avanzato del pannello, e lì controlla anche la porta (di solito 502). Conviene dare al pannello un IP fisso dal router.
 

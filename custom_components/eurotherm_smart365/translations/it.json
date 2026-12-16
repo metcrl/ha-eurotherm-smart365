@@ -25,7 +25,7 @@
   },
   "device": {
     "zone": { "name": "Zona {zone}" },
-    "room": { "name": "Stanza {number}" },
+    "room": { "name": "Modulo {module} stanza {number}" },
     "air_unit": { "name": "Unità aria {unit}" }
   },
   "entity": {
