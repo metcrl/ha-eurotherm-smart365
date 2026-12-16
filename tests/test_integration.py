@@ -15,7 +15,7 @@ from homeassistant.helpers import (
 )
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.eurotherm_smart365.const import CONF_UNIT_ID, DOMAIN
+from custom_components.eurotherm_smart365.const import CONF_UNIT_ID, DOMAIN, MODEL
 from custom_components.eurotherm_smart365.modbus import Smart365Client
 
 import json
@@ -31,7 +31,7 @@ def entry_data(device: FakeSmart365) -> dict:
 
 
 async def setup(hass: HomeAssistant, device: FakeSmart365) -> MockConfigEntry:
-    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(device), unique_id="65538")
+    entry = MockConfigEntry(domain=DOMAIN, title=MODEL, data=entry_data(device), unique_id="65538")  # as the flow names it
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -75,6 +75,8 @@ async def test_setup_discovers_rooms(hass: HomeAssistant, device: FakeSmart365) 
     devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
     (room,) = [d for d in devices if (DOMAIN, "65538_room0_0") in d.identifiers]
     assert room.name == "Module 1 room 1"  # translated device name
+    (panel,) = [d for d in devices if (DOMAIN, "65538") in d.identifiers]
+    assert panel.name == MODEL  # the entry title: renaming the entry tells two panels apart
     assert not [key for key in ir.async_get(hass).issues if key[0] == DOMAIN]  # zone 1 answers
 
 
