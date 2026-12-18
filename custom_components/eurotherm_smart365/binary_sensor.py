@@ -165,7 +165,7 @@ class ModuleEnergyRequestSensor(Smart365Entity, BinarySensorEntity):
 
 
 class WorstRoomSensor(Smart365RoomEntity, BinarySensorEntity):
-    """On for the room the panel currently treats as the least comfortable."""
+    """The panel's per-room "Worst room" flag; meaning undocumented, not the coldest room (tester data)."""
 
     _attr_translation_key = "worst_room"
     _attr_entity_category = EntityCategory.DIAGNOSTIC

@@ -5,6 +5,7 @@
 - Le stanze si chiamano "Modulo 1 stanza 1", "Modulo 2 stanza 1"… invece di "Stanza 1", "Stanza 9"…: la numerazione riparte da 1 in ogni modulo, senza buchi. Le stanze già rinominate e gli ID delle entità esistenti non cambiano.
 - Il dispositivo del pannello prende il nome della voce dell'integrazione: con due pannelli basta rinominare le voci per distinguerli.
 - La temperatura di uscita aria delle unità aria risulta sconosciuta quando il pannello manda 0: le unità senza quella sonda mandano 0 invece del valore "non disponibile".
+- Corretta la descrizione di "Stanza più sfavorita": non è la stanza più lontana dal comfort. Il manuale Modbus non dice cosa indichi e sugli impianti dei tester può essere acceso su più stanze insieme, anche sopra l'obiettivo.
 
 ## 0.2.0 (14 dicembre 2026)
 
