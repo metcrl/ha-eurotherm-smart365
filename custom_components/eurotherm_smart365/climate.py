@@ -133,8 +133,17 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         mode = self.room_regs[ROOM_MODE]
+        zone = self.zone_regs
+        off_by = None  # why the room is off: the climate state alone does not tell
+        if zone is not None and zone[ZONE_MODE] == ZONE_MODE_OFF:
+            off_by = "zone"
+        elif mode == ROOM_MODE_OFF:
+            off_by = "panel"
+        elif self.hvac_mode == HVACMode.OFF:
+            off_by = "home_assistant"
         return {
             "room_mode": ROOM_MODE_NAMES.get(mode, str(mode)),
+            "off_by": off_by,
             "module": self.room.module + 1,
             "room_index": self.room.index + 1,
         }

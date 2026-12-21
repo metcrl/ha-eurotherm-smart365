@@ -184,6 +184,7 @@ async def test_pseudo_off_and_back(hass: HomeAssistant, device: FakeSmart365) ->
     await hass.config_entries.async_entries(DOMAIN)[0].runtime_data.async_refresh()
     await hass.async_block_till_done()
     assert hass.states.get("climate.module_1_room_1").state == HVACMode.OFF
+    assert hass.states.get("climate.module_1_room_1").attributes["off_by"] == "home_assistant"
 
     device.writes.clear()
     await hass.services.async_call(
@@ -197,6 +198,7 @@ async def test_pseudo_off_and_back(hass: HomeAssistant, device: FakeSmart365) ->
     device.registers[1609] = 0  # room 2 switched off on the panel: real panels then target 10 °C
     device.registers[1608] = 100
     await hass.config_entries.async_entries(DOMAIN)[0].runtime_data.async_refresh()
+    assert hass.states.get("climate.module_1_room_2").attributes["off_by"] == "panel"
     await hass.services.async_call(
         "climate", "set_hvac_mode",
         {"entity_id": "climate.module_1_room_2", "hvac_mode": "heat"}, blocking=True,
@@ -204,6 +206,10 @@ async def test_pseudo_off_and_back(hass: HomeAssistant, device: FakeSmart365) ->
     assert device.writes == [(1610, 210), (1609, 2)]  # the panel's manual setpoint, not 10 °C
     # Shown at once, though the panel's target in use (x208) still reads 10 °C until it catches up
     assert hass.states.get("climate.module_1_room_2").attributes["temperature"] == 21.0
+
+    device.registers[102] = 1  # zone 1 switched off: its rooms are off because of the zone
+    await hass.config_entries.async_entries(DOMAIN)[0].runtime_data.async_refresh()
+    assert hass.states.get("climate.module_1_room_2").attributes["off_by"] == "zone"
 
 
 async def test_ignored_write_raises(hass: HomeAssistant, device: FakeSmart365) -> None:
@@ -612,6 +618,18 @@ async def test_panel_that_hangs_times_out(device: FakeSmart365) -> None:
         assert await client.read_registers(58, 1) == [120]  # and the next poll works
     finally:
         await client.close()
+
+
+async def test_one_missed_poll_keeps_the_last_data(hass: HomeAssistant, device: FakeSmart365) -> None:
+    entry = await setup(hass, device)
+    outdoor = device.registers.pop(58)  # every poll starts here: the whole poll fails
+    await entry.runtime_data.async_refresh()
+    assert hass.states.get("climate.module_1_room_1").state != "unavailable"
+    await entry.runtime_data.async_refresh()
+    assert hass.states.get("climate.module_1_room_1").state == "unavailable"
+    device.registers[58] = outdoor
+    await entry.runtime_data.async_refresh()
+    assert hass.states.get("climate.module_1_room_1").state != "unavailable"
 
 
 async def test_group_command_shares_polls(hass: HomeAssistant, device: FakeSmart365) -> None:

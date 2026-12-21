@@ -24,9 +24,15 @@
     }
   },
   "device": {
-    "zone": { "name": "Zone {zone}" },
-    "room": { "name": "Module {module} room {number}" },
-    "air_unit": { "name": "Air unit {unit}" }
+    "zone": {
+      "name": "Zone {zone}"
+    },
+    "room": {
+      "name": "Module {module} room {number}"
+    },
+    "air_unit": {
+      "name": "Air unit {unit}"
+    }
   },
   "entity": {
     "climate": {
@@ -42,6 +48,14 @@
               "party": "Party",
               "early_bird": "Early bird",
               "goodnight": "Goodnight"
+            }
+          },
+          "off_by": {
+            "name": "Off by",
+            "state": {
+              "zone": "Zone off",
+              "panel": "Panel",
+              "home_assistant": "Home Assistant"
             }
           }
         }

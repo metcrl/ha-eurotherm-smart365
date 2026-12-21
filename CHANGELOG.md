@@ -1,5 +1,10 @@
 # Modifiche
 
+## Non ancora pubblicata
+
+- Se il pannello non risponde per un solo ciclo (30 secondi), le entità restano con gli ultimi valori invece di diventare non disponibili. Diventano non disponibili solo se fallisce anche il ciclo dopo. Un pannello di un tester lo faceva una ventina di volte a settimana, di sera e di notte.
+- Il termostato di ogni stanza ha un nuovo attributo, **Spenta da**: dice se la stanza è spenta perché è spenta la sua zona, perché l'hai spenta dal pannello o perché l'hai spenta da Home Assistant. Serve per distinguere i casi nelle automazioni.
+
 ## 0.2.3 (21 dicembre 2026)
 
 - **Spento** su una stanza non funzionava in riscaldamento: l'integrazione scriveva 5 °C, il pannello li rifiuta e tiene 10 °C, e Home Assistant dava errore lasciando la stanza in manuale. Ora lo spento è a 10 °C, la temperatura che il pannello stesso usa per le stanze spente. Il termostato accetta da 10,5 a 34,5 °C. Segnalato da un tester con un pannello vero.

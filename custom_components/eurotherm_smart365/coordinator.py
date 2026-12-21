@@ -123,6 +123,7 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
         self.device_ids: dict[str, str] = {}
         # Blocks already reported as unreadable: warned once, then logged at debug level
         self._unreadable: set[int] = set()
+        self._missed_poll = False  # the last poll failed and its data was kept
         # Polls started by async_write, counted to tell a writer whether one began after it
         self._poll_lock = asyncio.Lock()
         self._write_polls = 0
@@ -174,7 +175,14 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
             for unit in self.topology.air_units:
                 await self._read_block(data.air_units, unit, air_address(unit), AIR_BLOCK_LEN)
         except Smart365Error as err:
+            # Real panels miss a single poll now and then (one did 19 times in 6 days, at night):
+            # keep the last data once, so entities only go unavailable when the next poll fails too
+            if self.data is not None and not self._missed_poll:
+                self._missed_poll = True
+                _LOGGER.debug("Poll failed, keeping the last data for one cycle: %s", err)
+                return self.data
             raise UpdateFailed(str(err)) from err
+        self._missed_poll = False
         await self._keep_off_rooms_off(data)
         return data
 
