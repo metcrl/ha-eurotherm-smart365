@@ -5,12 +5,12 @@
         "title": "Eurotherm SmartComfort 365",
         "description": "Enter the IP address of the SmartComfort 365 panel. It must be reachable from Home Assistant on the local network, with Modbus TCP enabled (panel advanced menu).",
         "data": {
-          "host": "Host",
+          "host": "IP address",
           "port": "Port",
           "unit_id": "Modbus unit ID"
         },
         "data_description": {
-          "host": "IP address shown on the panel under Settings > Network.",
+          "host": "Found on the panel under Settings > Network.",
           "port": "Usually 502. If it does not connect, check the Modbus port in the panel advanced menu.",
           "unit_id": "Leave 1 unless changed on the panel."
         }
