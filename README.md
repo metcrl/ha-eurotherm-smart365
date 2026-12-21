@@ -1,6 +1,6 @@
 # <img src="custom_components/eurotherm_smart365/brand/icon.png" width="48" align="absmiddle" alt=""> Eurotherm Smart365 per Home Assistant
 
-Porta in Home Assistant l'impianto Eurotherm SmartComfort 365: riscaldamento e raffrescamento a pavimento stanza per stanza, ricambio aria (VMC) e deumidificatori. Ogni stanza diventa un termostato che vedi e comandi da Home Assistant. Si collega al pannello nella rete di casa, senza cloud e senza l'app.
+Porta in Home Assistant l'impianto Eurotherm SmartComfort 365: riscaldamento e raffrescamento a pavimento, ricambio aria (VMC) e deumidificatori. Ogni stanza diventa un termostato che vedi e comandi da Home Assistant. Si collega al pannello nella rete di casa, senza cloud e senza l'app.
 
 ## Cosa serve
 
@@ -42,4 +42,4 @@ Le novità di ogni versione sono nel [CHANGELOG](CHANGELOG.md).
 
 ---
 
-Nata dall'integrazione originale di [`pls70`](https://github.com/pls70/ha-eurotherm-smart365). Usa il protocollo Modbus pubblicato da Eurotherm (Rev.09). Progetto non affiliato a Eurotherm.
+Nata dall'integrazione originale di [`pls70`](https://github.com/pls70/ha-eurotherm-smart365). Usa l'ultima versione del protocollo Modbus pubblicato da Eurotherm (Rev.09). Progetto non affiliato a Eurotherm.
