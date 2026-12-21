@@ -34,7 +34,7 @@ def rev09_registers() -> dict[int, int]:
     regs.update({107: 3, 108: 3, 109: 60, 110: 0, 111: 0})
     regs[1147] = 1  # module 1 calls the heat source
     regs.update({1211 + 400 * room: int(room == 0) for room in range(8)})
-    unit = [0, 0b11, 0, 1,  # id, serves rooms 1-2, heating
+    unit = [0, 0, 0b11, 1,  # id, serves rooms 1-2 (map part 2, as real panels), heating
             1, 0, 32767, 32767, 2,  # renewal on, dehumidification off, no integration/sanification, level 2
             32767, 215, 65536 - 30, 200,  # no water probe, outlet 21.5, outdoor -3.0, supply 20.0
             1, 0, 0, 0, 2,  # commands
@@ -82,10 +82,11 @@ def full_panel(table_zones: bool) -> FakeSmart365:
     for unit in range(8):
         base = 27220 + 70 * unit
         if unit == 0:  # VMC with dehumidifier and all probes
-            values = [0, 0b1111, 0, 1, 1, 0, 0, 0, 2, 350, 230, 65536 - 45, 210,
+            values = [0, 0, 0b1111, 1, 1, 0, 0, 0, 2, 350, 230, 65536 - 45, 210,
                       1, 0, 0, 0, 2, 1] + [0] * 9
         elif unit == 2:  # renewal only, no probes
-            values = [2, 0, 0b1, 1, 0, AIR_NA, AIR_NA, AIR_NA, 1, AIR_NA, AIR_NA, AIR_NA, AIR_NA,
+            values = [2, 0, 4032, 1, 0,  # rooms 7-12, a value seen on a real panel
+                      AIR_NA, AIR_NA, AIR_NA, 1, AIR_NA, AIR_NA, AIR_NA, AIR_NA,
                       0, 0, 0, 0, 1, 1] + [0] * 9
         else:  # empty slot
             values = [unit] + [0] * 27

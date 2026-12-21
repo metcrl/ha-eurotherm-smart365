@@ -66,7 +66,7 @@ Se dopo un aggiornamento del pannello le entità nuove non compaiono, premi **Ri
 - **Temperatura**, **temperatura obiettivo**, **umidità** e **punto di rugiada** (se il sensore misura l'umidità).
 - **Modalità stanza**: quella attiva sul pannello, comprese Party, Early bird, Buonanotte e Manuale temporaneo, che si impostano solo dal pannello o dall'app.
 - **Batteria**, **guasto sensore**, **condensa** e **umidità alta, raffrescamento bloccato**, che spiega perché d'estate una stanza non raffresca.
-- *(1.14)* **Stanza più sfavorita** (diagnostico, disattivato di default): il registro "Worst room" che il pannello espone per ogni stanza. Eurotherm non ne documenta il significato: sugli impianti dei tester non indica la stanza più fredda e può essere acceso su più stanze insieme.
+- *(1.14)* **Stanza più sfavorita** (diagnostico, disattivato di default): il registro "Worst room" che il pannello espone per ogni stanza. Eurotherm non ne documenta il significato: sugli impianti dei tester è acceso su al massimo una stanza per modulo, spesso non la più fredda e a volte su una stanza spenta.
 
 Il pannello non permette di spegnere una singola stanza via Modbus, quindi Spento la mette in manuale a 5 °C in riscaldamento o a 35 °C in raffrescamento. Quando cambia la stagione, da Home Assistant, dal pannello o dall'app, le stanze spente restano spente. Quando le riaccendi torna l'ultima temperatura impostata; se non è nota, 20 °C in riscaldamento e 25 °C in raffrescamento.
 

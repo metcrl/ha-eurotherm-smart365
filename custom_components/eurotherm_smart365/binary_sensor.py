@@ -199,11 +199,12 @@ class AirCommunicationSensor(Smart365AirUnitEntity, BinarySensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, list[int]]:
-        # shortcut: bit n of the two 8-bit maps is reported as room n+1 (1..16); the manual
-        # does not say how bits map to rooms across zones. Check against a real panel.
+        # Real panels (tester diagnostics, up to 12 rooms) keep part 1 at 0 and put every room
+        # in part 2, bit n = the panel's room n+1 across modules, despite the manual's 0..255.
+        # shortcut: part 1 taken as rooms 17-32, unseen; check on a panel with more than 16 rooms.
         regs = self.air_regs
-        bits = (regs[AIR_ROOM_MAP_2] << 8) | regs[AIR_ROOM_MAP_1]
-        return {"served_rooms": [i + 1 for i in range(16) if bits & (1 << i)]}
+        bits = (regs[AIR_ROOM_MAP_1] << 16) | regs[AIR_ROOM_MAP_2]
+        return {"served_rooms": [i + 1 for i in range(32) if bits & (1 << i)]}
 
 
 class AirAlarmSensor(Smart365AirUnitEntity, BinarySensorEntity):

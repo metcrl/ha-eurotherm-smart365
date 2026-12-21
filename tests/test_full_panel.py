@@ -61,7 +61,7 @@ async def test_full_panel_discovery(hass: HomeAssistant, panel) -> None:
     probes = ("water_inlet", "air_outlet", "air_outdoor", "air_supply")
     assert not [key for key in probes if flow_sensors(hass, f"air2_{key}_temperature")]
     assert state(hass, "air2_level").state == "level_1"
-    assert state(hass, "air2_communication").attributes["served_rooms"] == [9]
+    assert state(hass, "air2_communication").attributes["served_rooms"] == [7, 8, 9, 10, 11, 12]
 
     # Zone 6 (at 640 or 750) reads its own registers
     assert float(state(hass, "zone5_dehumidification_threshold").state) == 65
