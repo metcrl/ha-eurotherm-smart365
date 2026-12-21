@@ -31,7 +31,7 @@ def rev09_registers() -> dict[int, int]:
     """The same panel on software 1.14+ (Modbus Rev.09), with one air unit in slot 1."""
     regs = default_registers()
     # 103 (zone air boost) stays: Rev.09 lists it as "Not used (deprecated)", not removed
-    regs.update({107: 3, 108: 3, 109: 60, 110: 0, 111: 0})
+    regs.update({107: 70, 108: 15, 109: 60, 110: 0, 111: 0})
     regs[1147] = 1  # module 1 calls the heat source
     regs.update({1211 + 400 * room: int(room == 0) for room in range(8)})
     unit = [0, 0, 0b11, 1,  # id, serves rooms 1-2 (map part 2, as real panels), heating
@@ -66,7 +66,7 @@ def full_panel(table_zones: bool) -> FakeSmart365:
                      base + 5: 1 << zone, base + 7: 2, base + 8: 2, base + 9: 65,
                      base + 10: 0, base + 11: 0})
         read_only |= {base, base + 4, base + 5, base + 10}
-        limits.update({base + 1: (0, 1), base + 2: (0, 2), base + 7: (0, 7), base + 8: (0, 7),
+        limits.update({base + 1: (0, 1), base + 2: (0, 2), base + 7: (0, 70), base + 8: (0, 70),
                        base + 9: (5, 90), base + 11: (0, 1)})
         mirror[base + 11] = base + 10
     for module in range(6):

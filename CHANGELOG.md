@@ -5,7 +5,9 @@
 - Le stanze si chiamano "Modulo 1 stanza 1", "Modulo 2 stanza 1"… invece di "Stanza 1", "Stanza 9"…: la numerazione riparte da 1 in ogni modulo, senza buchi. Le stanze già rinominate e gli ID delle entità esistenti non cambiano.
 - Il dispositivo del pannello prende il nome della voce dell'integrazione: con due pannelli basta rinominare le voci per distinguerli.
 - La temperatura di uscita aria delle unità aria risulta sconosciuta quando il pannello manda 0: le unità senza quella sonda mandano 0 invece del valore "non disponibile".
-- Unità aria: corretto l'elenco `served_rooms` delle stanze servite. I pannelli reali mettono tutte le stanze nella seconda mappa, non dividono le stanze tra le due mappe come lasciava intendere il manuale.
+- Unità aria: corretto l'elenco `served_rooms` delle stanze servite. I pannelli reali mettono tutte le stanze nella seconda mappa, non dividono le stanze tra le due mappe come lasciava intendere il manuale. Ora l'elenco riporta i nomi delle stanze in Home Assistant (per esempio "Modulo 2 stanza 1", o il nome che le hai dato) invece del numero progressivo del pannello, che non corrispondeva ai nomi.
+- Offset di integrazione riscaldamento e raffrescamento: il limite passa da 0,7 a 7 °C. Il manuale si poteva leggere come 0-0,7 °C, ma tutti i pannelli dei tester hanno 7,0 °C in riscaldamento, che prima risultava fuori scala e non si poteva reimpostare.
+- Una stanza spenta dal pannello, riaccesa da Home Assistant in Riscaldamento, prendeva come temperatura manuale i 10 °C che il pannello usa per le stanze spente, quindi restava di fatto spenta. Ora riprende la temperatura manuale che il pannello ricorda.
 - Corretta la descrizione di "Stanza più sfavorita": non è la stanza più lontana dal comfort. Il manuale Modbus non dice cosa indichi e sugli impianti dei tester è acceso su al massimo una stanza per modulo, spesso non la più fredda e a volte su una stanza spenta.
 
 ## 0.2.0 (14 dicembre 2026)
@@ -41,7 +43,7 @@ Questa versione richiede **Home Assistant 2026.11** o successivo; la 0.1.1 funzi
 La Rev.09 del manuale (1 agosto 2026, software del pannello 1.14.0 o successivo) espone le unità aria. All'avvio l'integrazione controlla se il pannello ha i registri nuovi; i pannelli con software precedente restano come prima.
 
 - Un dispositivo per ogni unità aria (VMC, deumidificatore), fino a 8: interruttori ricambio aria, deumidificazione, integrazione e sanificazione, selettore velocità ventilatore (1-3), temperature ingresso acqua, uscita aria, aria esterna e aria di mandata, stagione, errore di comunicazione e allarme. Lo stato viene dal registro di ritorno dell'unità, il comando va al registro di comando. Le funzioni e le sonde che l'unità non ha (valore 32767) non creano entità.
-- Per ogni zona: interruttore Sospensione, soglia di deumidificazione in raffrescamento (5-90 %), offset di integrazione in riscaldamento e raffrescamento (0-0,7 °C). Soglia e offset sono attivi solo se c'è almeno un'unità aria.
+- Per ogni zona: interruttore Sospensione, soglia di deumidificazione in raffrescamento (5-90 %), offset di integrazione in riscaldamento e raffrescamento (0-7 °C). Soglia e offset sono attivi solo se c'è almeno un'unità aria.
 - Per ogni modulo: Richiesta energia, cioè l'uscita A13 che chiama caldaia o pompa di calore.
 - Per ogni stanza: Stanza più sfavorita, diagnostico e disattivato di default.
 - Il boost ricambio aria di zona non esiste più nella Rev.09: sui pannelli 1.14 lo sostituiscono i comandi delle unità aria.

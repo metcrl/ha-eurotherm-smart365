@@ -54,14 +54,16 @@ async def test_full_panel_discovery(hass: HomeAssistant, panel) -> None:
     assert state(hass, "air0_sanification").state == "off"
     assert float(state(hass, "air0_air_outdoor_temperature").state) == -4.5
     assert float(state(hass, "air0_water_inlet_temperature").state) == 35.0
-    assert state(hass, "air0_communication").attributes["served_rooms"] == [1, 2, 3, 4]
+    assert state(hass, "air0_communication").attributes["served_rooms"] == [f"Module 1 room {n}" for n in (1, 2, 3, 4)]
     assert state(hass, "air0_alarm").state == "off"
     assert flow_sensors(hass, "air2_renewal")
     assert not flow_sensors(hass, "air2_dehumidification")
     probes = ("water_inlet", "air_outlet", "air_outdoor", "air_supply")
     assert not [key for key in probes if flow_sensors(hass, f"air2_{key}_temperature")]
     assert state(hass, "air2_level").state == "level_1"
-    assert state(hass, "air2_communication").attributes["served_rooms"] == [7, 8, 9, 10, 11, 12]
+    assert state(hass, "air2_communication").attributes["served_rooms"] == [
+        "Module 1 room 7", "Module 1 room 8", *[f"Module 2 room {n}" for n in (1, 2, 3, 4)]
+    ]  # rooms counted module after module
 
     # Zone 6 (at 640 or 750) reads its own registers
     assert float(state(hass, "zone5_dehumidification_threshold").state) == 65
@@ -78,11 +80,11 @@ async def test_full_panel_commands(hass: HomeAssistant, panel) -> None:
     await call(hass, "select", "select_option", "air2_level", option="level_3")
     await call(hass, "select", "select_option", "zone5_zone_mode", option="away")
     await call(hass, "switch", "turn_on", "zone3_suspension")
-    await call(hass, "number", "set_value", "zone5_heating_integration_offset", value=0.7)
+    await call(hass, "number", "set_value", "zone5_heating_integration_offset", value=7)
     await call(hass, "climate", "set_temperature", "room1_0_climate", temperature=22)
     assert panel.writes == [
         (27234, 1), (27377, 3), (zone6 + 2, 2),
-        (entry.runtime_data.topology.zone_base[3] + 11, 1), (zone6 + 7, 7),
+        (entry.runtime_data.topology.zone_base[3] + 11, 1), (zone6 + 7, 70),
         (1200 + 3260 + 10, 220), (1200 + 3260 + 9, 2),
     ]
     # The panel's status registers follow: Home Assistant shows them, not what it sent

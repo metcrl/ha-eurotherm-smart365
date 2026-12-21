@@ -11,6 +11,7 @@ from homeassistant.components.binary_sensor import (
 )
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
@@ -18,6 +19,7 @@ from .const import (
     AIR_COMMUNICATION,
     AIR_ROOM_MAP_1,
     AIR_ROOM_MAP_2,
+    DOMAIN,
     ERR_BATTERY,
     ERR_CONDENSATION,
     ERR_HIGH_HUMIDITY,
@@ -198,13 +200,29 @@ class AirCommunicationSensor(Smart365AirUnitEntity, BinarySensorEntity):
         return self.air_regs[AIR_COMMUNICATION] == 0
 
     @property
-    def extra_state_attributes(self) -> dict[str, list[int]]:
+    def extra_state_attributes(self) -> dict[str, list[str]]:
         # Real panels (tester diagnostics, up to 12 rooms) keep part 1 at 0 and put every room
-        # in part 2, bit n = the panel's room n+1 across modules, despite the manual's 0..255.
+        # in part 2, despite the manual's 0..255. Bit n = the panel's room n+1, counting rooms
+        # module after module (seen with 5+7 and 6+6 rooms): discovery's order. Shown by the
+        # room device's name, as the user sees or renamed it.
         # shortcut: part 1 taken as rooms 17-32, unseen; check on a panel with more than 16 rooms.
         regs = self.air_regs
         bits = (regs[AIR_ROOM_MAP_1] << 16) | regs[AIR_ROOM_MAP_2]
-        return {"served_rooms": [i + 1 for i in range(32) if bits & (1 << i)]}
+        rooms = self.coordinator.topology.rooms
+        names = {
+            identifier: device.name_by_user or device.name
+            for device in dr.async_entries_for_config_entry(
+                dr.async_get(self.hass), self.coordinator.config_entry.entry_id
+            )
+            for identifier in device.identifiers
+        }
+        return {
+            "served_rooms": [
+                names.get((DOMAIN, f"{self._entry_id}_room{rooms[n].key}"), str(n + 1))
+                if n < len(rooms) else str(n + 1)
+                for n in range(32) if bits & (1 << n)
+            ]
+        }
 
 
 class AirAlarmSensor(Smart365AirUnitEntity, BinarySensorEntity):

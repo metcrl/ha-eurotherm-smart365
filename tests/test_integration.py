@@ -194,14 +194,14 @@ async def test_pseudo_off_and_back(hass: HomeAssistant, device: FakeSmart365) ->
     assert device.writes == [(1210, 200), (1209, 2)]
 
     device.writes.clear()
-    device.registers[1609] = 0  # room 2 switched off on the panel, its target reads 0 °C
-    device.registers[1608] = 0
+    device.registers[1609] = 0  # room 2 switched off on the panel: real panels then target 10 °C
+    device.registers[1608] = 100
     await hass.config_entries.async_entries(DOMAIN)[0].runtime_data.async_refresh()
     await hass.services.async_call(
         "climate", "set_hvac_mode",
         {"entity_id": "climate.module_1_room_2", "hvac_mode": "heat"}, blocking=True,
     )
-    assert device.writes == [(1610, 200), (1609, 2)]  # not a 0 °C setpoint
+    assert device.writes == [(1610, 210), (1609, 2)]  # the panel's manual setpoint, not 10 °C
 
 
 async def test_ignored_write_raises(hass: HomeAssistant, device: FakeSmart365) -> None:
@@ -341,7 +341,6 @@ async def test_module_type(hass: HomeAssistant, device: FakeSmart365) -> None:
 REAL_PANEL = Path(__file__).parent / "fixtures" / "real_panel.json"
 
 
-@pytest.mark.skipif(not REAL_PANEL.exists(), reason="no dump: save the diagnostics 'registers' here")
 async def test_real_panel_dump(hass: HomeAssistant, socket_enabled) -> None:
     """Addresses checked against a real panel, not against our reading of the manual."""
     registers = {int(a): v for a, v in json.loads(REAL_PANEL.read_text()).items()}
@@ -359,6 +358,21 @@ async def test_real_panel_dump(hass: HomeAssistant, socket_enabled) -> None:
         assert not [
             s.entity_id for s in hass.states.async_all() if s.state == "unavailable"
         ]
+        # Values read by hand off this dump (a tester's office, 2 modules, 12 rooms, 2 air units)
+        served = [
+            hass.states.get(flow_sensors(hass, f"air{unit}_communication")[0]).attributes[
+                "served_rooms"
+            ]
+            for unit in (0, 1)
+        ]
+        assert served[0] == ["Module 2 room 1", "Module 2 room 2", "Module 2 room 4"]
+        # the two units split the 12 rooms, as the panel's setup does
+        assert sorted(served[0] + served[1]) == sorted(
+            f"Module {m} room {r}" for m, n in ((1, 5), (2, 7)) for r in range(1, n + 1)
+        )
+        offset = hass.states.get(flow_sensors(hass, "zone0_heating_integration_offset")[0])
+        assert float(offset.state) == 7.0
+        assert not flow_sensors(hass, "module1_flow_temperature")  # direct module: reads 0
     finally:
         await device.stop()
 
@@ -495,7 +509,7 @@ async def test_rev09_entities(hass: HomeAssistant, rev09_device: FakeSmart365) -
     assert entry.runtime_data.topology.air_units == [0]  # slot 2 serves no room: not installed
     assert not flow_sensors(hass, "air_boost")  # dropped in Rev.09
     assert state_of(hass, "zone0_suspension").state == "off"
-    assert float(state_of(hass, "zone0_heating_integration_offset").state) == 0.3
+    assert float(state_of(hass, "zone0_heating_integration_offset").state) == 7.0  # tester panels store 70
     assert float(state_of(hass, "zone0_dehumidification_threshold").state) == 60
     assert state_of(hass, "module0_energy_request").state == "on"
     assert er.async_get(hass).async_get(flow_sensors(hass, "room0_0_worst_room")[0]).disabled
@@ -510,7 +524,7 @@ async def test_rev09_entities(hass: HomeAssistant, rev09_device: FakeSmart365) -
     assert state_of(hass, "air0_operative_mode").state == "heating"
     communication = state_of(hass, "air0_communication")
     assert communication.state == "off"
-    assert communication.attributes["served_rooms"] == [1, 2]
+    assert communication.attributes["served_rooms"] == ["Module 1 room 1", "Module 1 room 2"]
     alarm = state_of(hass, "air0_alarm")
     assert alarm.state == "on" and alarm.attributes["alarm_1"] == 4
 

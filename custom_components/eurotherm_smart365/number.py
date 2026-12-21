@@ -34,12 +34,13 @@ class ZoneSettingDescription(NumberEntityDescription):
     scale: int = 1
 
 
-# 0..0.7 °C: how far a room may drift from its target before the air units help.
+# 0..7 °C: how far a room may drift from its target before the air units help. The manual's
+# "0..7 [0.1 °C]" reads like 0.7 °C, but every tester panel stores 70 (7.0 °C) for heating.
 # No temperature device class: HA would convert this difference as an absolute value in °F.
 OFFSET = dict(
     native_unit_of_measurement=UnitOfTemperature.CELSIUS,
     native_min_value=0,
-    native_max_value=0.7,
+    native_max_value=7,
     native_step=0.1,
     entity_category=EntityCategory.CONFIG,
     scale=10,

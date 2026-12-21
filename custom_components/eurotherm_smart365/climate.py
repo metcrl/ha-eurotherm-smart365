@@ -163,9 +163,13 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
             )
         elif hvac_mode in (HVACMode.HEAT, HVACMode.COOL):
             target = self.native_target_temperature
-            if not self.min_temp <= target <= self.max_temp:
-                # Leaving OFF (5/35 °C, or a room switched off on the panel): never copy a
-                # setpoint the user could not set; go back to the last manual one.
+            if self.hvac_mode == HVACMode.OFF:
+                # Leaving OFF: the target in use is the OFF one (5/35 °C emulated, 10 °C for a
+                # room switched off on the panel). Take the manual setpoint the panel keeps,
+                # unless it is the emulated OFF itself.
+                manual = to_temperature(self.room_regs[ROOM_MANUAL_TEMP])
+                target = manual if self.min_temp <= manual <= self.max_temp else None
+            if target is None or not self.min_temp <= target <= self.max_temp:
                 target = self._last_manual or RESTORE_TEMPERATURE[hvac_mode]
             await self._async_set_manual(target)
         elif hvac_mode == HVACMode.OFF:

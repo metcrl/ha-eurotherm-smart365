@@ -42,8 +42,8 @@ ZONE_MODULE_BITMAP = 5
 # Rev.09 only, read as a second block (106 is in no table, so it is not read)
 ZONE_EXT_FIELD = 7
 ZONE_EXT_LEN = 5  # 107..111
-ZONE_HEATING_OFFSET = 7  # [0.1 °C] 0..7, how far below target before the air unit helps
-ZONE_COOLING_OFFSET = 8  # [0.1 °C] 0..7
+ZONE_HEATING_OFFSET = 7  # [0.1 °C] 0..70, how far below target before the air unit helps
+ZONE_COOLING_OFFSET = 8  # [0.1 °C] 0..70
 ZONE_DEHUM_THRESHOLD = 9  # [% RH] 5..90, in cooling
 ZONE_SUSPENSION_STATUS = 10  # RO
 ZONE_SUSPENSION_REQUEST = 11  # RW
@@ -132,7 +132,7 @@ ZONE_TABLE = (100, 230, 360, 480, 510, 640, 770, 900)
 # Register blocks in the diagnostics dump: every address used here plus the zone
 # tables printed in Rev.06, to settle which zone formula is right on real panels.
 DUMP_BLOCKS = (
-    [(50, 10)]
+    [(52, 8)]  # system registers, without the serial number (50-51): testers post this file
     + [(REG_ZONE_BASE + ZONE_OFFSET * zone, ZONE_BLOCK_LEN) for zone in range(MAX_ZONES)]
     + [(address, ZONE_BLOCK_LEN) for address in ZONE_TABLE[3:]]
     + [(REG_ZONE_BASE + ZONE_OFFSET * zone + ZONE_EXT_FIELD, ZONE_EXT_LEN) for zone in range(MAX_ZONES)]

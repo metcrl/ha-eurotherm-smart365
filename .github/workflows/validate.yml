@@ -4,6 +4,8 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:  # Mondays: a breaking Home Assistant release shows up before updating at home
+    - cron: "0 6 * * 1"
 
 permissions:
   contents: read
