@@ -1,5 +1,10 @@
 # Modifiche
 
+## Non ancora pubblicata
+
+- **Spento** su una stanza non funzionava in riscaldamento: l'integrazione scriveva 5 °C, il pannello li rifiuta e tiene 10 °C, e Home Assistant dava errore lasciando la stanza in manuale. Ora lo spento è a 10 °C, la temperatura che il pannello stesso usa per le stanze spente. Il termostato accetta da 10,5 a 34,5 °C. Segnalato da un tester con un pannello vero.
+- Quando una stanza passa in manuale, Home Assistant mostra subito la temperatura scelta, invece della vecchia per circa 30 secondi.
+
 ## 0.2.2 (21 dicembre 2026)
 
 - Con Home Assistant in inglese, la finestra di configurazione chiama il primo campo "IP address" invece di "Host", come in italiano.

@@ -110,6 +110,10 @@ class FakeSmart365:
         self.read_only: set[int] = set()  # writes answered with "illegal data address"
         self.limits: dict[int, tuple[int, int]] = {}  # writes outside: "illegal data value"
         self.mirror: dict[int, int] = {}  # a write also sets this status register
+        # Room manual temperatures (x210): a real panel stores 10 °C for anything lower
+        self.clamp: dict[int, tuple[int, int]] = {
+            a: (100, 0xFFFF) for a in self.registers if a >= 1200 and (a - 1200) % 3260 % 400 == 10
+        }
         self.malformed_next = False  # answer the next request with a broken frame
         self.stale_next = False  # send a late reply to an older request before the real one
         self.silent = 0  # requests left unanswered, as a panel that hangs
@@ -167,7 +171,8 @@ class FakeSmart365:
                 body = bytes([0x86, 0x03])
             else:
                 if address not in self.ignore_writes:
-                    self.registers[address] = value
+                    low, high = self.clamp.get(address, (0, 0xFFFF))
+                    self.registers[address] = min(max(value, low), high)
                     if address in self.mirror:
                         self.registers[self.mirror[address]] = value
                 self.writes.append((address, value))

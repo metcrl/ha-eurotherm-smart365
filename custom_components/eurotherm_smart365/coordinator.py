@@ -186,7 +186,7 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
         """Move rooms emulating OFF to the current season's OFF temperature.
 
         Otherwise, after a season change made anywhere (HA, panel, app), a room
-        left at 5 °C would be cooled to 5 °C, or one at 35 °C heated to 35 °C.
+        left at 10 °C would be cooled to 10 °C, or one at 35 °C heated to 35 °C.
         Checked on every poll, so a change made while HA was down is caught too.
         """
         for room in self.topology.rooms:

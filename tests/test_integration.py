@@ -178,9 +178,9 @@ async def test_pseudo_off_and_back(hass: HomeAssistant, device: FakeSmart365) ->
         "climate", "set_hvac_mode",
         {"entity_id": "climate.module_1_room_1", "hvac_mode": "off"}, blocking=True,
     )
-    # Heating season: manual mode at the minimum temperature (5 °C)
-    assert device.writes == [(1210, 50), (1209, 2)]
-    device.registers[1208] = 50  # in manual mode the panel targets the setback temperature
+    # Heating season: manual mode at 10 °C, the lowest a real panel accepts (it clamps 5 °C to 10)
+    assert device.writes == [(1210, 100), (1209, 2)]
+    device.registers[1208] = 100  # in manual mode the panel targets the setback temperature
     await hass.config_entries.async_entries(DOMAIN)[0].runtime_data.async_refresh()
     await hass.async_block_till_done()
     assert hass.states.get("climate.module_1_room_1").state == HVACMode.OFF
@@ -202,6 +202,8 @@ async def test_pseudo_off_and_back(hass: HomeAssistant, device: FakeSmart365) ->
         {"entity_id": "climate.module_1_room_2", "hvac_mode": "heat"}, blocking=True,
     )
     assert device.writes == [(1610, 210), (1609, 2)]  # the panel's manual setpoint, not 10 °C
+    # Shown at once, though the panel's target in use (x208) still reads 10 °C until it catches up
+    assert hass.states.get("climate.module_1_room_2").attributes["temperature"] == 21.0
 
 
 async def test_ignored_write_raises(hass: HomeAssistant, device: FakeSmart365) -> None:
@@ -255,16 +257,16 @@ async def test_season_change_keeps_off_rooms_off(hass: HomeAssistant, device: Fa
         "climate", "set_hvac_mode",
         {"entity_id": "climate.module_1_room_1", "hvac_mode": "off"}, blocking=True,
     )
-    device.registers[1208] = 50  # the panel follows the manual temperature
+    device.registers[1208] = 100  # the panel follows the manual temperature
     await entry.runtime_data.async_refresh()
     device.writes.clear()
     await hass.services.async_call(
         "select", "select_option",
         {"entity_id": "select.zone_1_season", "option": "cooling"}, blocking=True,
     )
-    # Cooling: the OFF temperature becomes 35 °C, not a 5 °C cooling target
+    # Cooling: the OFF temperature becomes 35 °C, not a 10 °C cooling target
     assert device.writes == [(101, 0), (1210, 350)]
-    # Shown OFF at once, though the target in use (x208) still reads 5 °C until the next poll
+    # Shown OFF at once, though the target in use (x208) still reads 10 °C until the next poll
     assert hass.states.get("climate.module_1_room_1").state == HVACMode.OFF
 
 
@@ -272,8 +274,8 @@ async def test_season_changed_on_panel_keeps_off_rooms_off(
     hass: HomeAssistant, device: FakeSmart365
 ) -> None:
     entry = await setup(hass, device)
-    device.registers[1209] = 2  # stanza 1 left in manual at 5 °C (emulated OFF)
-    device.registers[1208] = device.registers[1210] = 50
+    device.registers[1209] = 2  # stanza 1 left in manual at 10 °C (emulated OFF)
+    device.registers[1208] = device.registers[1210] = 100
     await entry.runtime_data.async_refresh()
     device.writes.clear()
     device.registers[101] = 0  # the season is switched from the panel, not from HA
@@ -287,7 +289,7 @@ async def test_set_temperature_with_off_turns_off(hass: HomeAssistant, device: F
         "climate", "set_temperature",
         {"entity_id": "climate.module_1_room_1", "temperature": 18, "hvac_mode": "off"}, blocking=True,
     )
-    assert device.writes == [(1210, 50), (1209, 2)]
+    assert device.writes == [(1210, 100), (1209, 2)]
 
 
 async def test_malformed_frame_reconnects(device: FakeSmart365) -> None:
@@ -380,7 +382,7 @@ async def test_real_panel_dump(hass: HomeAssistant, socket_enabled) -> None:
 async def test_season_changed_while_ha_was_down(hass: HomeAssistant, device: FakeSmart365) -> None:
     device.registers[101] = 0  # already cooling when HA starts
     device.registers[1209] = 2  # stanza 1 still in manual at the heating OFF temperature
-    device.registers[1208] = device.registers[1210] = 50
+    device.registers[1208] = device.registers[1210] = 100
     await setup(hass, device)
     assert device.writes == [(1210, 350)]
 
@@ -575,7 +577,7 @@ async def test_setpoint_on_the_off_temperature_is_refused(
     from homeassistant.exceptions import ServiceValidationError
 
     await setup(hass, device)
-    for temperature in (5, 35):  # the emulated OFF of heating and cooling
+    for temperature in (10, 35):  # the emulated OFF of heating and cooling
         with pytest.raises(ServiceValidationError):
             await hass.services.async_call(
                 "climate", "set_temperature",

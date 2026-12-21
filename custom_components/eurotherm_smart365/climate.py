@@ -68,8 +68,8 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
     _attr_translation_key = "room"
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_target_temperature_step = 0.5
-    # 5 and 35 °C are the emulated OFF (SETBACK): a user setpoint there would be taken for OFF
-    _attr_min_temp = 5.5
+    # 10 and 35 °C are the emulated OFF (SETBACK): a user setpoint there would be taken for OFF
+    _attr_min_temp = 10.5
     _attr_max_temp = 34.5
     _attr_supported_features = (
         ClimateEntityFeature.TARGET_TEMPERATURE
@@ -106,6 +106,9 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
 
     @property
     def native_target_temperature(self) -> float | None:
+        # In manual mode the target is the manual temperature: x208 follows it only at the next poll
+        if self.room_regs[ROOM_MODE] == ROOM_MODE_MANUAL:
+            return to_temperature(self.room_regs[ROOM_MANUAL_TEMP])
         return to_temperature(self.room_regs[ROOM_TARGET_TEMP])
 
     @property
@@ -164,7 +167,7 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
         elif hvac_mode in (HVACMode.HEAT, HVACMode.COOL):
             target = self.native_target_temperature
             if self.hvac_mode == HVACMode.OFF:
-                # Leaving OFF: the target in use is the OFF one (5/35 °C emulated, 10 °C for a
+                # Leaving OFF: the target in use is the OFF one (10/35 °C emulated, 10 °C for a
                 # room switched off on the panel). Take the manual setpoint the panel keeps,
                 # unless it is the emulated OFF itself.
                 manual = to_temperature(self.room_regs[ROOM_MANUAL_TEMP])
@@ -183,7 +186,7 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
 
     async def _async_set_manual(self, temperature: float | None) -> None:
         if self.zone_regs is None:
-            # Without the zone the season is unknown: OFF could mean cooling to 5 °C.
+            # Without the zone the season is unknown: OFF could mean cooling to 10 °C.
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="zone_unavailable")
         if temperature is not None:
             if temperature != self._setback:

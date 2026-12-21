@@ -52,7 +52,9 @@ OPERATIVE_COOLING = 0
 OPERATIVE_HEATING = 1
 
 # Manual temperature that emulates OFF for a room, per season
-SETBACK = {OPERATIVE_HEATING: 5.0, OPERATIVE_COOLING: 35.0}
+# 10 °C: real panels clamp a lower manual temperature to 10 °C, their own OFF target.
+# shortcut: 35 °C in cooling is not yet checked on a real panel; if it clamps, use its limit.
+SETBACK = {OPERATIVE_HEATING: 10.0, OPERATIVE_COOLING: 35.0}
 
 ZONE_MODE_HOME = 0
 ZONE_MODE_OFF = 1
