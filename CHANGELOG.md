@@ -1,5 +1,11 @@
 # Modifiche
 
+## 0.2.2 (21 dicembre 2026)
+
+- Con Home Assistant in inglese, la finestra di configurazione chiama il primo campo "IP address" invece di "Host", come in italiano.
+- README più breve e semplice, con VMC e deumidificatori nella descrizione.
+- Il repository non è più un fork dell'integrazione originale: compare nella ricerca di GitHub. L'indirizzo non cambia.
+
 ## 0.2.1 (21 dicembre 2026)
 
 - Le stanze si chiamano "Modulo 1 stanza 1", "Modulo 2 stanza 1"… invece di "Stanza 1", "Stanza 9"…: la numerazione riparte da 1 in ogni modulo, senza buchi. Le stanze già rinominate e gli ID delle entità esistenti non cambiano.
