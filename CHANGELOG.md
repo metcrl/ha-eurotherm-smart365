@@ -1,6 +1,6 @@
 # Modifiche
 
-## Non ancora pubblicata
+## 0.2.1 (21 dicembre 2026)
 
 - Le stanze si chiamano "Modulo 1 stanza 1", "Modulo 2 stanza 1"… invece di "Stanza 1", "Stanza 9"…: la numerazione riparte da 1 in ogni modulo, senza buchi. Le stanze già rinominate e gli ID delle entità esistenti non cambiano.
 - Il dispositivo del pannello prende il nome della voce dell'integrazione: con due pannelli basta rinominare le voci per distinguerli.
