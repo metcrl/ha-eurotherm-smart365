@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:  # Mondays: a breaking Home Assistant release shows up before updating at home
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
 
 jobs:
   hacs:
@@ -16,14 +21,29 @@ jobs:
   hassfest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: home-assistant/actions/hassfest@master
   tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        # "" = newest HA; 2026.11.0 = oldest declared in hacs.json (the test package follows HA's versions)
+        ha: ["", "==2026.11.0"]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
-      - run: pip install pytest-homeassistant-custom-component
-      - run: pytest -q
+          python-version: "3.14"
+      # shortcut: habluetooth 10 (20 Dec 2026) dropped util.recover_adapter that the test plugin patches; drop the pin once it catches up
+      - run: pip install "pytest-homeassistant${{ matrix.ha }}" "habluetooth<10"
+      - run: |
+          set +e  # post the summary even when tests fail, then fail the step
+          pytest -q -rs | tee pytest.log
+          status=${PIPESTATUS[0]}
+          ha=$(python -c 'from homeassistant.const import __version__; print(__version__)')
+          echo "::notice title=pytest::HA $ha: $(tail -1 pytest.log)"
+          warnings=$(sed -n '/warnings summary/,/-- Docs/p' pytest.log | awk '{printf "%s%%0A", $0}')
+          if [ -n "$warnings" ]; then echo "::warning title=pytest warnings::$warnings"; fi
+          exit $status
+        shell: bash

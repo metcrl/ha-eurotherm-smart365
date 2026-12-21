@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Eurotherm SmartComfort 365",
-        "description": "Enter the IP address of the SmartComfort 365 panel. It must be reachable from Home Assistant on the local network (Modbus TCP).",
+        "description": "Enter the IP address of the SmartComfort 365 panel. It must be reachable from Home Assistant on the local network, with Modbus TCP enabled (panel advanced menu).",
         "data": {
           "host": "Host",
           "port": "Port",
@@ -11,6 +11,7 @@
         },
         "data_description": {
           "host": "IP address shown on the panel under Settings > Network.",
+          "port": "Usually 502. If it does not connect, check the Modbus port in the panel advanced menu.",
           "unit_id": "Leave 1 unless changed on the panel."
         }
       }
@@ -21,6 +22,11 @@
     "abort": {
       "already_configured": "This panel is already configured."
     }
+  },
+  "device": {
+    "zone": { "name": "Zone {zone}" },
+    "room": { "name": "Module {module} room {number}" },
+    "air_unit": { "name": "Air unit {unit}" }
   },
   "entity": {
     "climate": {
@@ -56,6 +62,44 @@
       },
       "flow_setpoint": {
         "name": "Module {module} flow setpoint"
+      },
+      "room_mode": {
+        "name": "Room mode",
+        "state": {
+          "off": "Off",
+          "auto": "Program",
+          "manual": "Manual",
+          "manual_temporary": "Temporary manual",
+          "party": "Party",
+          "early_bird": "Early bird",
+          "goodnight": "Goodnight"
+        }
+      },
+      "module_type": {
+        "name": "Module {module} type",
+        "state": {
+          "mix": "With mixing valve",
+          "no_mix": "Without mixing valve"
+        }
+      },
+      "water_inlet_temperature": {
+        "name": "Water inlet temperature"
+      },
+      "air_outlet_temperature": {
+        "name": "Air outlet temperature"
+      },
+      "air_outdoor_temperature": {
+        "name": "Outdoor air temperature"
+      },
+      "air_supply_temperature": {
+        "name": "Supply air temperature"
+      },
+      "air_operative_mode": {
+        "name": "Season",
+        "state": {
+          "heating": "Heating",
+          "cooling": "Cooling"
+        }
       }
     },
     "binary_sensor": {
@@ -64,6 +108,24 @@
       },
       "condensation": {
         "name": "Condensation"
+      },
+      "sensor_comm_error": {
+        "name": "Module {module} sensor communication error"
+      },
+      "high_humidity": {
+        "name": "High humidity, cooling blocked"
+      },
+      "energy_request": {
+        "name": "Module {module} energy request"
+      },
+      "worst_room": {
+        "name": "Worst room"
+      },
+      "air_communication": {
+        "name": "Communication error"
+      },
+      "air_alarm": {
+        "name": "Alarm"
       }
     },
     "select": {
@@ -82,17 +144,77 @@
           "heating": "Heating",
           "cooling": "Cooling"
         }
+      },
+      "air_level": {
+        "name": "Fan speed",
+        "state": {
+          "level_1": "1",
+          "level_2": "2",
+          "level_3": "3"
+        }
       }
     },
     "switch": {
       "air_boost": {
         "name": "Air renewal boost"
+      },
+      "suspension": {
+        "name": "Suspension"
+      },
+      "renewal": {
+        "name": "Air renewal"
+      },
+      "dehumidification": {
+        "name": "Dehumidification"
+      },
+      "integration": {
+        "name": "Air integration"
+      },
+      "sanification": {
+        "name": "Sanification"
+      }
+    },
+    "button": {
+      "rediscover": {
+        "name": "Rediscover zones and rooms"
+      }
+    },
+    "number": {
+      "outdoor_temperature_input": {
+        "name": "Outdoor temperature input"
+      },
+      "heating_integration_offset": {
+        "name": "Heating integration offset"
+      },
+      "cooling_integration_offset": {
+        "name": "Cooling integration offset"
+      },
+      "dehumidification_threshold": {
+        "name": "Dehumidification threshold"
       }
     }
   },
   "exceptions": {
     "holiday_read_only": {
       "message": "Holiday mode can only be set from the panel or the Smart365 app."
+    },
+    "write_failed": {
+      "message": "Could not reach the panel to apply the change: {error}"
+    },
+    "write_rejected": {
+      "message": "The panel refused the change. It may not be allowed in the current mode or by this panel software version. (Register {address}: sent {value}, now reads {actual}.)"
+    },
+    "zone_off": {
+      "message": "The zone of this room is off. Turn the zone on first from its Mode select."
+    },
+    "zone_unavailable": {
+      "message": "The zone of this room cannot be read right now, so its season is unknown. Try again in a minute."
+    }
+  },
+  "issues": {
+    "zone_address": {
+      "title": "Some zones were not found at the expected address",
+      "description": "Zone(s) {zones} did not answer at either register address the Modbus manual gives for them (the 130 offset rule and the zone tables). Their entities stay unavailable.\n\nPlease download the diagnostics (Settings > Devices & services > Eurotherm Smart365 > ⋮ > Download diagnostics) and attach them to a report on the integration's GitHub page: they contain what is needed to fix it."
     }
   }
 }

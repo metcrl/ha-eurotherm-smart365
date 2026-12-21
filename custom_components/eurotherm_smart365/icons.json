@@ -1,0 +1,101 @@
+{
+  "entity": {
+    "select": {
+      "zone_mode": {
+        "default": "mdi:home-thermometer",
+        "state": {
+          "home": "mdi:home",
+          "off": "mdi:power",
+          "away": "mdi:home-export-outline",
+          "holiday": "mdi:beach"
+        }
+      },
+      "season": {
+        "default": "mdi:sun-snowflake-variant",
+        "state": {
+          "heating": "mdi:fire",
+          "cooling": "mdi:snowflake"
+        }
+      },
+      "air_level": {
+        "default": "mdi:fan"
+      }
+    },
+    "switch": {
+      "air_boost": {
+        "default": "mdi:fan",
+        "state": {
+          "off": "mdi:fan-off"
+        }
+      },
+      "suspension": {
+        "default": "mdi:pause-circle-outline"
+      },
+      "renewal": {
+        "default": "mdi:hvac",
+        "state": {
+          "off": "mdi:hvac-off"
+        }
+      },
+      "dehumidification": {
+        "default": "mdi:air-humidifier",
+        "state": {
+          "off": "mdi:air-humidifier-off"
+        }
+      },
+      "integration": {
+        "default": "mdi:sun-snowflake-variant"
+      },
+      "sanification": {
+        "default": "mdi:shimmer"
+      }
+    },
+    "button": {
+      "rediscover": {
+        "default": "mdi:magnify-scan"
+      }
+    },
+    "sensor": {
+      "flow_temperature": {
+        "default": "mdi:water-thermometer"
+      },
+      "flow_setpoint": {
+        "default": "mdi:water-thermometer-outline"
+      },
+      "dewpoint": {
+        "default": "mdi:thermometer-water"
+      },
+      "room_mode": {
+        "default": "mdi:calendar-clock"
+      },
+      "module_type": {
+        "default": "mdi:valve"
+      },
+      "air_operative_mode": {
+        "default": "mdi:sun-snowflake-variant"
+      }
+    },
+    "binary_sensor": {
+      "high_humidity": {
+        "default": "mdi:water-percent-alert"
+      },
+      "energy_request": {
+        "default": "mdi:fire-circle"
+      },
+      "worst_room": {
+        "default": "mdi:thermometer-alert"
+      }
+    },
+    "number": {
+      "heating_integration_offset": {
+        "default": "mdi:thermometer-plus"
+      },
+      "cooling_integration_offset": {
+        "default": "mdi:thermometer-minus"
+      },
+      "dehumidification_threshold": {
+        "default": "mdi:water-percent"
+      }
+    }
+  }
+}

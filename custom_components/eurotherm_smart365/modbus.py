@@ -65,8 +65,8 @@ class Smart365Client:
             self._reader, self._writer = await asyncio.wait_for(
                 asyncio.open_connection(self.host, self.port), self.timeout
             )
-        except (OSError, TimeoutError) as err:
-            raise Smart365Error(f"Cannot connect to {self.host}:{self.port}: {err}") from err
+        except (OSError, TimeoutError) as err:  # a timeout has an empty message: name it
+            raise Smart365Error(f"Cannot connect to {self.host}:{self.port}: {str(err) or type(err).__name__}") from err
 
     async def _transact(self, pdu: bytes) -> bytes:
         self._transaction_id = (self._transaction_id + 1) & 0xFFFF
@@ -78,6 +78,8 @@ class Smart365Client:
         while True:
             header = await self._reader.readexactly(7)
             rtid, _pid, length, _unit = struct.unpack(">HHHB", header)
+            if length < 3:  # unit id + function code + at least one byte
+                raise Smart365Error(f"Malformed Modbus frame (length {length})")
             body = await self._reader.readexactly(length - 1)
             if rtid == tid:
                 break
@@ -100,7 +102,7 @@ class Smart365Client:
                     # The device may close idle connections: reconnect once.
                     await self._close()
                     if attempt == 2:
-                        raise Smart365Error(f"Modbus request failed: {err}") from err
+                        raise Smart365Error(f"Modbus request failed: {str(err) or type(err).__name__}") from err
         raise Smart365Error("unreachable")
 
     async def read_registers(self, address: int, count: int) -> list[int]:

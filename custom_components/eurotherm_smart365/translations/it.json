@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Eurotherm SmartComfort 365",
-        "description": "Inserisci l'indirizzo IP del pannello SmartComfort 365. Deve essere raggiungibile da Home Assistant sulla rete locale (Modbus TCP).",
+        "description": "Inserisci l'indirizzo IP del pannello SmartComfort 365. Deve essere raggiungibile da Home Assistant sulla rete locale, con il Modbus TCP attivo (menu avanzato del pannello).",
         "data": {
           "host": "Indirizzo IP",
           "port": "Porta",
@@ -11,6 +11,7 @@
         },
         "data_description": {
           "host": "Lo trovi sul pannello in Impostazioni > Rete.",
+          "port": "Di solito 502. Se non si collega, controlla la porta Modbus nel menu avanzato del pannello.",
           "unit_id": "Lascia 1 se non l'hai cambiato sul pannello."
         }
       }
@@ -21,6 +22,11 @@
     "abort": {
       "already_configured": "Questo pannello è già configurato."
     }
+  },
+  "device": {
+    "zone": { "name": "Zona {zone}" },
+    "room": { "name": "Modulo {module} stanza {number}" },
+    "air_unit": { "name": "Unità aria {unit}" }
   },
   "entity": {
     "climate": {
@@ -56,6 +62,44 @@
       },
       "flow_setpoint": {
         "name": "Setpoint mandata modulo {module}"
+      },
+      "room_mode": {
+        "name": "Modalità stanza",
+        "state": {
+          "off": "Spento",
+          "auto": "Programma",
+          "manual": "Manuale",
+          "manual_temporary": "Manuale temporaneo",
+          "party": "Party",
+          "early_bird": "Early bird",
+          "goodnight": "Buonanotte"
+        }
+      },
+      "module_type": {
+        "name": "Tipo modulo {module}",
+        "state": {
+          "mix": "Con miscelatrice",
+          "no_mix": "Senza miscelatrice"
+        }
+      },
+      "water_inlet_temperature": {
+        "name": "Temperatura ingresso acqua"
+      },
+      "air_outlet_temperature": {
+        "name": "Temperatura uscita aria"
+      },
+      "air_outdoor_temperature": {
+        "name": "Temperatura aria esterna"
+      },
+      "air_supply_temperature": {
+        "name": "Temperatura aria di mandata"
+      },
+      "air_operative_mode": {
+        "name": "Stagione",
+        "state": {
+          "heating": "Riscaldamento",
+          "cooling": "Raffrescamento"
+        }
       }
     },
     "binary_sensor": {
@@ -64,6 +108,24 @@
       },
       "condensation": {
         "name": "Condensa"
+      },
+      "sensor_comm_error": {
+        "name": "Errore comunicazione sensori modulo {module}"
+      },
+      "high_humidity": {
+        "name": "Umidità alta, raffrescamento bloccato"
+      },
+      "energy_request": {
+        "name": "Richiesta energia modulo {module}"
+      },
+      "worst_room": {
+        "name": "Stanza più sfavorita"
+      },
+      "air_communication": {
+        "name": "Errore di comunicazione"
+      },
+      "air_alarm": {
+        "name": "Allarme"
       }
     },
     "select": {
@@ -82,17 +144,77 @@
           "heating": "Riscaldamento",
           "cooling": "Raffrescamento"
         }
+      },
+      "air_level": {
+        "name": "Velocità ventilatore",
+        "state": {
+          "level_1": "1",
+          "level_2": "2",
+          "level_3": "3"
+        }
       }
     },
     "switch": {
       "air_boost": {
         "name": "Boost ricambio aria"
+      },
+      "suspension": {
+        "name": "Sospensione"
+      },
+      "renewal": {
+        "name": "Ricambio aria"
+      },
+      "dehumidification": {
+        "name": "Deumidificazione"
+      },
+      "integration": {
+        "name": "Integrazione aria"
+      },
+      "sanification": {
+        "name": "Sanificazione"
+      }
+    },
+    "button": {
+      "rediscover": {
+        "name": "Riscopri zone e stanze"
+      }
+    },
+    "number": {
+      "outdoor_temperature_input": {
+        "name": "Ingresso temperatura esterna"
+      },
+      "heating_integration_offset": {
+        "name": "Offset integrazione riscaldamento"
+      },
+      "cooling_integration_offset": {
+        "name": "Offset integrazione raffrescamento"
+      },
+      "dehumidification_threshold": {
+        "name": "Soglia deumidificazione"
       }
     }
   },
   "exceptions": {
     "holiday_read_only": {
       "message": "La modalità vacanza si imposta solo dal pannello o dall'app Smart365."
+    },
+    "write_failed": {
+      "message": "Impossibile raggiungere il pannello per applicare la modifica: {error}"
+    },
+    "write_rejected": {
+      "message": "Il pannello ha rifiutato la modifica. Potrebbe non essere consentita nella modalità attuale o con questa versione del software del pannello. (Registro {address}: inviato {value}, ora vale {actual}.)"
+    },
+    "zone_off": {
+      "message": "La zona di questa stanza è spenta. Accendi prima la zona dal suo selettore Modalità."
+    },
+    "zone_unavailable": {
+      "message": "Al momento non si riesce a leggere la zona di questa stanza, quindi la stagione non è nota. Riprova tra un minuto."
+    }
+  },
+  "issues": {
+    "zone_address": {
+      "title": "Alcune zone non sono state trovate all'indirizzo previsto",
+      "description": "Le zone {zones} non hanno risposto a nessuno dei due indirizzi che il manuale Modbus indica per loro (la regola dell'offset 130 e le tabelle delle zone), e le loro entità restano non disponibili.\n\nScarica i dati diagnostici (Impostazioni > Dispositivi e servizi > Eurotherm Smart365 > ⋮ > Scarica dati diagnostici) e allegali a una segnalazione sulla pagina GitHub dell'integrazione: contengono quello che serve per correggerlo."
     }
   }
 }
