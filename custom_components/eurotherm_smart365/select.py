@@ -8,7 +8,6 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
-    AIR_COMMAND_SHIFT,
     AIR_LEVEL,
     AIR_NOT_AVAILABLE,
     DOMAIN,
@@ -20,7 +19,6 @@ from .const import (
     ZONE_MODE_HOME,
     ZONE_MODE_OFF,
     ZONE_OPERATIVE_MODE,
-    air_address,
 )
 from .coordinator import Smart365ConfigEntry, Smart365Coordinator
 from .entity import Smart365AirUnitEntity, Smart365ZoneEntity
@@ -101,7 +99,4 @@ class AirLevelSelect(Smart365AirUnitEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         value = next(raw for raw, name in AIR_LEVELS.items() if name == option)
-        # shortcut: read-back of the command register, as AirUnitSwitch._command explains
-        await self.coordinator.async_write(
-            air_address(self.unit, AIR_LEVEL + AIR_COMMAND_SHIFT), value
-        )
+        await self.write_command(AIR_LEVEL, value)

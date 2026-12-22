@@ -36,7 +36,12 @@ from .const import (
     to_temperature,
 )
 from .coordinator import Room, Smart365ConfigEntry, Smart365Coordinator
-from .entity import Smart365AirUnitEntity, Smart365Entity, Smart365RoomEntity
+from .entity import (
+    Smart365AirUnitEntity,
+    Smart365Entity,
+    Smart365ModuleEntity,
+    Smart365RoomEntity,
+)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -152,7 +157,7 @@ class OutdoorTemperatureSensor(Smart365Entity, SensorEntity):
         return None if raw is None else to_temperature(raw)
 
 
-class ModuleSensor(Smart365Entity, SensorEntity):
+class ModuleSensor(Smart365ModuleEntity, SensorEntity):
     """Water flow temperature of a module (manifold)."""
 
     _attr_device_class = SensorDeviceClass.TEMPERATURE
@@ -162,22 +167,16 @@ class ModuleSensor(Smart365Entity, SensorEntity):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, coordinator: Smart365Coordinator, module: int, key: str, field: int) -> None:
-        super().__init__(coordinator, f"module{module}_{key}")
-        self._module = module
+        super().__init__(coordinator, module, key)
         self._field = field
         self._attr_translation_key = key
-        self._attr_translation_placeholders = {"module": str(module + 1)}
 
     @property
-    def available(self) -> bool:
-        return super().available and self._module in self.coordinator.data.modules
-
-    @property
-    def native_value(self) -> float | None:
-        return to_temperature(self.coordinator.data.modules[self._module][self._field])
+    def native_value(self) -> float:
+        return to_temperature(self.module_regs[self._field])
 
 
-class ModuleTypeSensor(Smart365Entity, SensorEntity):
+class ModuleTypeSensor(Smart365ModuleEntity, SensorEntity):
     """Whether a module (base) drives a mixing valve."""
 
     _attr_translation_key = "module_type"
@@ -186,17 +185,11 @@ class ModuleTypeSensor(Smart365Entity, SensorEntity):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, coordinator: Smart365Coordinator, module: int) -> None:
-        super().__init__(coordinator, f"module{module}_type")
-        self._module = module
-        self._attr_translation_placeholders = {"module": str(module + 1)}
-
-    @property
-    def available(self) -> bool:
-        return super().available and self._module in self.coordinator.data.modules
+        super().__init__(coordinator, module, "type")
 
     @property
     def native_value(self) -> str | None:
-        value = self.coordinator.data.modules[self._module][MODULE_TYPE]
+        value = self.module_regs[MODULE_TYPE]
         return MODULE_TYPES[value] if value < len(MODULE_TYPES) else None
 
 

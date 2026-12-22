@@ -9,7 +9,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
-    AIR_COMMAND_SHIFT,
     AIR_DEHUMIDIFICATION,
     AIR_INTEGRATION,
     AIR_NOT_AVAILABLE,
@@ -18,7 +17,6 @@ from .const import (
     ZONE_AIR_BOOST,
     ZONE_SUSPENSION_REQUEST,
     ZONE_SUSPENSION_STATUS,
-    air_address,
 )
 from .coordinator import Smart365ConfigEntry, Smart365Coordinator
 from .entity import Smart365AirUnitEntity, Smart365ZoneEntity
@@ -108,16 +106,8 @@ class AirUnitSwitch(Smart365AirUnitEntity, SwitchEntity):
         value = self.air_regs[self._field]
         return None if value == AIR_NOT_AVAILABLE else value == 1
 
-    async def _command(self, value: int) -> None:
-        # shortcut: the write is checked by reading the command register back; if the panel
-        # clears it once the unit has acted, every command reports "write_rejected". Then pass
-        # verify=False here: the state comes from the feedback register anyway.
-        await self.coordinator.async_write(
-            air_address(self.unit, self._field + AIR_COMMAND_SHIFT), value
-        )
-
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self._command(1)
+        await self.write_command(self._field, 1)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self._command(0)
+        await self.write_command(self._field, 0)

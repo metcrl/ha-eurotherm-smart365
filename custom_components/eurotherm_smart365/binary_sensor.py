@@ -31,7 +31,7 @@ from .const import (
     SENSOR_TYPE_TEMP_HUMIDITY,
 )
 from .coordinator import Room, Smart365ConfigEntry, Smart365Coordinator
-from .entity import Smart365AirUnitEntity, Smart365Entity, Smart365RoomEntity
+from .entity import Smart365AirUnitEntity, Smart365ModuleEntity, Smart365RoomEntity
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -114,7 +114,7 @@ class RoomErrorSensor(Smart365RoomEntity, BinarySensorEntity):
         return bool(self.room_regs[ROOM_SENSOR_ERRORS] & self.entity_description.mask)
 
 
-class ModuleCommErrorSensor(Smart365Entity, BinarySensorEntity):
+class ModuleCommErrorSensor(Smart365ModuleEntity, BinarySensorEntity):
     """On when a module (base) lost contact with one of its room sensors."""
 
     _attr_translation_key = "sensor_comm_error"
@@ -122,48 +122,30 @@ class ModuleCommErrorSensor(Smart365Entity, BinarySensorEntity):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, coordinator: Smart365Coordinator, module: int) -> None:
-        super().__init__(coordinator, f"module{module}_comm_error")
-        self._module = module
-        self._attr_translation_placeholders = {"module": str(module + 1)}
-
-    @property
-    def _mask(self) -> int | None:
-        regs = self.coordinator.data.modules.get(self._module)
-        return None if regs is None else regs[MODULE_COMM_ERRORS]
-
-    @property
-    def available(self) -> bool:
-        return super().available and self._mask is not None
+        super().__init__(coordinator, module, "comm_error")
 
     @property
     def is_on(self) -> bool:
-        return bool(self._mask)
+        return self.module_regs[MODULE_COMM_ERRORS] != 0
 
     @property
     def extra_state_attributes(self) -> dict[str, list[int]]:
-        mask = self._mask or 0
+        mask = self.module_regs[MODULE_COMM_ERRORS]
         return {"failed_sensors": [i + 1 for i in range(8) if mask & (1 << i)]}
 
 
-class ModuleEnergyRequestSensor(Smart365Entity, BinarySensorEntity):
+class ModuleEnergyRequestSensor(Smart365ModuleEntity, BinarySensorEntity):
     """On while a module (base) calls the heat source through output A13."""
 
     _attr_translation_key = "energy_request"
     _attr_device_class = BinarySensorDeviceClass.RUNNING
 
     def __init__(self, coordinator: Smart365Coordinator, module: int) -> None:
-        super().__init__(coordinator, f"module{module}_energy_request")
-        self._module = module
-        self._attr_translation_placeholders = {"module": str(module + 1)}
-
-    @property
-    def available(self) -> bool:
-        regs = self.coordinator.data.modules.get(self._module)
-        return super().available and regs is not None and len(regs) > MODULE_ENERGY_REQUEST
+        super().__init__(coordinator, module, "energy_request")
 
     @property
     def is_on(self) -> bool:
-        return self.coordinator.data.modules[self._module][MODULE_ENERGY_REQUEST] == 1
+        return self.module_regs[MODULE_ENERGY_REQUEST] == 1
 
 
 class WorstRoomSensor(Smart365RoomEntity, BinarySensorEntity):

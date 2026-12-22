@@ -28,11 +28,11 @@ from .const import (
     ROOM_MANUAL_TEMP,
     ROOM_MODE,
     ROOM_MODE_MANUAL,
-    SETBACK,
     ROOM_BLOCK_LEN,
     ROOM_SENSOR_TYPE,
     ROOM_ZONE_ID,
     ROOMS_PER_MODULE,
+    SETBACK,
     ZONE_BLOCK_LEN,
     ZONE_DEHUM_THRESHOLD,
     ZONE_EXT_FIELD,
@@ -116,6 +116,7 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
             config_entry=entry,
             name=DOMAIN,
             update_interval=DEFAULT_SCAN_INTERVAL,
+            always_update=False,  # a full panel has 500+ entities: skip them when nothing changed
         )
         self.client = client
         self.topology = Topology()

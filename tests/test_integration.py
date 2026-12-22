@@ -18,6 +18,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.eurotherm_smart365.const import CONF_UNIT_ID, DOMAIN, MODEL
 from custom_components.eurotherm_smart365.modbus import Smart365Client
 
+import asyncio
 import json
 from pathlib import Path
 
@@ -640,3 +641,86 @@ async def test_group_command_shares_polls(hass: HomeAssistant, device: FakeSmart
     # 6 rooms x (2 writes + 2 read-backs), and polls of 9 reads shared by all of them
     polls = (device.requests - 6 * 4) / 9
     assert polls <= 3, polls
+
+
+async def test_unload_during_a_poll_leaves_no_connection(
+    hass: HomeAssistant, device: FakeSmart365
+) -> None:
+    entry = await setup(hass, device)
+    device.delay = 0.02
+    coordinator = entry.runtime_data  # kept: dropping it would close the socket by itself
+    poll = hass.async_create_task(coordinator.async_refresh())
+    await asyncio.sleep(0.05)  # a few requests in
+    await hass.config_entries.async_unload(entry.entry_id)
+    await poll
+    await asyncio.sleep(0.05)
+    assert device.connections == 0
+
+
+async def test_off_and_back_restores_the_panel_setpoint(
+    hass: HomeAssistant, device: FakeSmart365
+) -> None:
+    entry = await setup(hass, device)
+    room = {"entity_id": "climate.module_1_room_1"}
+
+    async def mode(hvac_mode: str) -> None:
+        await hass.services.async_call(
+            "climate", "set_hvac_mode", {**room, "hvac_mode": hvac_mode}, blocking=True
+        )
+
+    device.registers.update({1209: 2, 1210: 225})  # 22.5 °C manual, set on the panel
+    await entry.runtime_data.async_refresh()
+    await mode("off")
+    await mode("off")  # twice: the OFF temperature must not replace the remembered one
+    await mode("heat")
+    assert device.registers[1210] == 225
+
+    # Each season keeps its own: a summer 27 °C must not become a heating setpoint
+    device.registers[101] = 0
+    await entry.runtime_data.async_refresh()
+    await hass.services.async_call("climate", "set_temperature", {**room, "temperature": 27}, blocking=True)
+    await mode("off")
+    device.registers[101] = 1
+    await entry.runtime_data.async_refresh()
+    await mode("heat")
+    assert device.registers[1210] == 225
+
+
+async def test_mistyped_address_is_a_connection_error(
+    hass: HomeAssistant, device: FakeSmart365, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def open_connection(host: str, port: int) -> None:
+        host.encode("idna")  # what the name lookup does first; tests have no real one
+
+    monkeypatch.setattr(asyncio, "open_connection", open_connection)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    data = entry_data(device) | {CONF_HOST: "192.168..11"}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], data)
+    assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_new_address_and_port_of_a_known_panel(hass: HomeAssistant, device: FakeSmart365) -> None:
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id="65538", data={CONF_HOST: "10.0.0.9", CONF_PORT: 503, CONF_UNIT_ID: 2}
+    )
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], entry_data(device))
+    assert result["reason"] == "already_configured"
+    await hass.async_block_till_done()
+    assert dict(entry.data) == entry_data(device)
+
+
+async def test_unchanged_poll_updates_no_entity(hass: HomeAssistant, device: FakeSmart365) -> None:
+    entry = await setup(hass, device)
+    updates = []
+    entry.runtime_data.async_add_listener(lambda: updates.append(1))
+    await entry.runtime_data.async_refresh()
+    assert not updates
+    device.registers[1205] += 1
+    await entry.runtime_data.async_refresh()
+    assert len(updates) == 1

@@ -40,7 +40,7 @@ class Smart365ConfigFlow(ConfigFlow, domain=DOMAIN):
         """Ask for the panel address."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            self._async_abort_entries_match({CONF_HOST: user_input[CONF_HOST]})
+            self._async_abort_entries_match(user_input)
             try:
                 serial = await _read_serial(
                     user_input[CONF_HOST], user_input[CONF_PORT], user_input[CONF_UNIT_ID]
@@ -49,7 +49,7 @@ class Smart365ConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "cannot_connect"
             else:
                 await self.async_set_unique_id(serial)
-                self._abort_if_unique_id_configured(updates={CONF_HOST: user_input[CONF_HOST]})
+                self._abort_if_unique_id_configured(updates=user_input)
                 return self.async_create_entry(title=MODEL, data=user_input)
 
         return self.async_show_form(

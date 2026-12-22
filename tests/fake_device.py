@@ -118,6 +118,8 @@ class FakeSmart365:
         self.stale_next = False  # send a late reply to an older request before the real one
         self.silent = 0  # requests left unanswered, as a panel that hangs
         self.requests = 0  # requests received, to measure the traffic of a command
+        self.delay = 0.0  # seconds before each answer
+        self.connections = 0  # open right now: real panels accept few
         self.server: asyncio.base_events.Server | None = None
         self.port = 0
 
@@ -132,14 +134,18 @@ class FakeSmart365:
         await self.server.wait_closed()
 
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        self.connections += 1
         try:
             while True:
                 tid, pid, length, unit = struct.unpack(">HHHB", await reader.readexactly(7))
                 pdu = await reader.readexactly(length - 1)
+                await asyncio.sleep(self.delay)
                 writer.write(self._reply(tid, pid, unit, pdu))
                 await writer.drain()
         except (asyncio.IncompleteReadError, ConnectionError):
             writer.close()
+        finally:
+            self.connections -= 1
 
     def _reply(self, tid: int, pid: int, unit: int, pdu: bytes) -> bytes:
         self.requests += 1

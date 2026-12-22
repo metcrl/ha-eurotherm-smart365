@@ -79,7 +79,8 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
 
     def __init__(self, coordinator: Smart365Coordinator, room: Room) -> None:
         super().__init__(coordinator, room, "climate")
-        self._last_manual: float | None = None  # in memory only: lost on restart
+        # Manual setpoint of each season, to leave OFF; in memory only: lost on restart
+        self._last_manual: dict[HVACMode, float] = {}
 
     @property
     def _manual_hvac_mode(self) -> HVACMode:
@@ -182,9 +183,13 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
                 manual = to_temperature(self.room_regs[ROOM_MANUAL_TEMP])
                 target = manual if self.min_temp <= manual <= self.max_temp else None
             if target is None or not self.min_temp <= target <= self.max_temp:
-                target = self._last_manual or RESTORE_TEMPERATURE[hvac_mode]
+                target = self._last_manual.get(hvac_mode, RESTORE_TEMPERATURE[hvac_mode])
             await self._async_set_manual(target)
         elif hvac_mode == HVACMode.OFF:
+            manual = to_temperature(self.room_regs[ROOM_MANUAL_TEMP])
+            # OFF overwrites it, and it may have been set on the panel
+            if self.room_regs[ROOM_MODE] == ROOM_MODE_MANUAL and manual != self._setback:
+                self._last_manual[self._manual_hvac_mode] = manual
             await self._async_set_manual(self._setback)
 
     async def async_turn_on(self) -> None:
@@ -199,7 +204,7 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="zone_unavailable")
         if temperature is not None:
             if temperature != self._setback:
-                self._last_manual = temperature
+                self._last_manual[self._manual_hvac_mode] = temperature
             await self.coordinator.client_write(
                 room_address(self.room.module, self.room.index, ROOM_MANUAL_TEMP),
                 from_temperature(temperature),

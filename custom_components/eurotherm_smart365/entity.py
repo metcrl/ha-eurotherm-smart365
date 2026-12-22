@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, MANUFACTURER
+from .const import AIR_COMMAND_SHIFT, DOMAIN, MANUFACTURER, air_address
 from .coordinator import Room, Smart365Coordinator
 
 
@@ -46,6 +46,24 @@ class Smart365ZoneEntity(Smart365Entity):
     def available(self) -> bool:
         regs = self.zone_regs
         return super().available and regs is not None and len(regs) > self._zone_field
+
+
+class Smart365ModuleEntity(Smart365Entity):
+    """Entity of a module (base), shown on the panel device."""
+
+    def __init__(self, coordinator: Smart365Coordinator, module: int, key: str) -> None:
+        super().__init__(coordinator, f"module{module}_{key}")
+        self._module = module
+        self._attr_translation_placeholders = {"module": str(module + 1)}
+
+    @property
+    def module_regs(self) -> list[int] | None:
+        """Raw registers of this module."""
+        return self.coordinator.data.modules.get(self._module)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.module_regs is not None
 
 
 class Smart365RoomEntity(Smart365Entity):
@@ -93,6 +111,15 @@ class Smart365AirUnitEntity(Smart365Entity):
             translation_key="air_unit",
             translation_placeholders={"unit": str(unit + 1)},
             via_device_id=coordinator.device_ids.get(self._entry_id),
+        )
+
+    async def write_command(self, field: int, value: int) -> None:
+        """Write the command register of a feedback field."""
+        # shortcut: the write is checked by reading the command register back; if the panel
+        # clears it once the unit has acted, every command reports "write_rejected". Then pass
+        # verify=False here: the state comes from the feedback register anyway.
+        await self.coordinator.async_write(
+            air_address(self.unit, field + AIR_COMMAND_SHIFT), value
         )
 
     @property

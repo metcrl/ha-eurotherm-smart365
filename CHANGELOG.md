@@ -1,9 +1,15 @@
 # Modifiche
 
-## Non ancora pubblicata
+## 0.2.4 (22 dicembre 2026)
 
 - Se il pannello non risponde per un solo ciclo (30 secondi), le entità restano con gli ultimi valori invece di diventare non disponibili. Diventano non disponibili solo se fallisce anche il ciclo dopo. Un pannello di un tester lo faceva una ventina di volte a settimana, di sera e di notte.
 - Il termostato di ogni stanza ha un nuovo attributo, **Spenta da**: dice se la stanza è spenta perché è spenta la sua zona, perché l'hai spenta dal pannello o perché l'hai spenta da Home Assistant. Serve per distinguere i casi nelle automazioni.
+- Riaccendendo in Riscaldamento o Raffrescamento una stanza spenta da Home Assistant, torna la temperatura manuale che aveva prima, anche se era stata scelta dal pannello. Prima in quel caso tornava a 20 °C (25 °C in raffrescamento). Dopo un riavvio di Home Assistant valgono ancora 20 e 25 °C.
+- La temperatura manuale ricordata è separata per stagione: i 27 °C scelti d'estate non vengono più proposti d'inverno.
+- Se il pannello cambia porta o ID Modbus, basta aggiungerlo di nuovo con i dati nuovi: la voce esistente si aggiorna. Prima si aggiornava solo l'indirizzo IP.
+- Un indirizzo IP scritto male (per esempio con due punti di fila) dà "impossibile collegarsi" invece di un errore sconosciuto.
+- Ricaricando l'integrazione durante una lettura non può più restare aperta una seconda connessione verso il pannello.
+- Meno lavoro per Home Assistant: se nessun valore è cambiato, le entità non vengono ricalcolate.
 
 ## 0.2.3 (21 dicembre 2026)
 

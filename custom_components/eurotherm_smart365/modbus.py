@@ -42,9 +42,11 @@ class Smart365Client:
         self._writer: asyncio.StreamWriter | None = None
         self._lock = asyncio.Lock()
         self._transaction_id = 0
+        self._closed = False
 
     async def close(self) -> None:
-        """Close the connection."""
+        """Close the connection for good: a poll still running must not reopen it."""
+        self._closed = True
         async with self._lock:
             await self._close()
 
@@ -59,13 +61,16 @@ class Smart365Client:
                 pass
 
     async def _connect(self) -> None:
+        if self._closed:
+            raise Smart365Error("Connection closed")
         if self._writer is not None and not self._writer.is_closing():
             return
         try:
             self._reader, self._writer = await asyncio.wait_for(
                 asyncio.open_connection(self.host, self.port), self.timeout
             )
-        except (OSError, TimeoutError) as err:  # a timeout has an empty message: name it
+        except (OSError, TimeoutError, UnicodeError) as err:  # UnicodeError: a host like 192.168..1
+            # A timeout has an empty message: name it
             raise Smart365Error(f"Cannot connect to {self.host}:{self.port}: {str(err) or type(err).__name__}") from err
 
     async def _transact(self, pdu: bytes) -> bytes:
