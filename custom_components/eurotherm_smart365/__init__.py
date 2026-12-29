@@ -50,7 +50,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: Smart365ConfigEntry) -> 
             config_entry_id=entry.entry_id,
             identifiers={(DOMAIN, f"{panel_id}_zone{zone}")},
             manufacturer=MANUFACTURER,
-            model="Zona",
+            model="Zone",
             translation_key="zone",
             translation_placeholders={"zone": str(zone + 1)},
             via_device_id=panel.id,

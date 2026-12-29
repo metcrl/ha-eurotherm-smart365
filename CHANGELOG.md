@@ -1,5 +1,12 @@
 # Modifiche
 
+## 0.2.6 (29 dicembre 2026)
+
+- Riportando in Automatico una stanza spenta da Home Assistant, il pannello riprende anche la temperatura manuale di prima. Prima gli restavano i 10 °C dello spento, e scegliendo poi Manuale dal pannello la stanza si raffreddava.
+- Se cambi la temperatura dal pannello e subito dopo spegni la stanza da Home Assistant, alla riaccensione torna quella nuova. Prima poteva tornare quella vecchia.
+- **Spenta da** dice Home Assistant solo per le stanze spente davvero da lì. Una stanza messa a 10 °C dal pannello risulta spenta dal pannello. Le stanze spente da Home Assistant prima della 0.2.5 risultano spente dal pannello finché non le riaccendi.
+- Il modello dei dispositivi è in inglese (Zone, Room, Air unit) per tutte le lingue. I nomi non cambiano.
+
 ## 0.2.5 (29 dicembre 2026)
 
 - Al cambio di stagione l'integrazione sposta solo le stanze spente da Home Assistant. Prima spostava qualsiasi stanza in manuale a 10 o 35 °C, anche se quella temperatura l'avevi scelta tu dal pannello o dall'app.

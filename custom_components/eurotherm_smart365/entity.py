@@ -75,7 +75,7 @@ class Smart365RoomEntity(Smart365Entity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{self._entry_id}_room{room.key}")},
             manufacturer=MANUFACTURER,
-            model="Stanza",
+            model="Room",
             translation_key="room",
             translation_placeholders=room.label,
             via_device_id=coordinator.device_ids.get(
@@ -107,7 +107,7 @@ class Smart365AirUnitEntity(Smart365Entity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{self._entry_id}_air{unit}")},
             manufacturer=MANUFACTURER,
-            model="Unità aria",
+            model="Air unit",
             translation_key="air_unit",
             translation_placeholders={"unit": str(unit + 1)},
             via_device_id=coordinator.device_ids.get(self._entry_id),

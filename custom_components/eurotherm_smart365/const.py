@@ -87,7 +87,7 @@ ROOM_DEWPOINT = 7
 ROOM_TARGET_TEMP = 8
 ROOM_MODE = 9
 ROOM_MANUAL_TEMP = 10
-ROOM_WORST = 11  # Rev.09 only: the room that sets the module's needs
+ROOM_WORST = 11  # Rev.09 only: "Worst room" in the manual, which does not say what it means
 
 SENSOR_TYPE_TEMP_HUMIDITY = 2
 

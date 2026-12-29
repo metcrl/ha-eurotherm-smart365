@@ -19,6 +19,7 @@ from .const import (
     DOMAIN,
     OPERATIVE_COOLING,
     OPERATIVE_HEATING,
+    ROOM_BLOCK_LEN,
     ROOM_HUMIDITY,
     ROOM_MANUAL_TEMP,
     ROOM_MODE,
@@ -108,19 +109,20 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
         return to_temperature(self.room_regs[ROOM_TARGET_TEMP])
 
     @property
-    def _setpoint(self) -> float | None:
+    def _zone_off(self) -> bool:
+        return self.zone_regs is not None and self.zone_regs[ZONE_MODE] == ZONE_MODE_OFF
+
+    def _setpoint(self, regs: list[int]) -> float | None:
         """Setpoint the room has or, if off, the one the panel keeps; None if that is an OFF one."""
-        target = self.native_target_temperature
-        if self.hvac_mode == HVACMode.OFF:
-            # The target in use is the OFF one (10 °C for a room or zone switched off on the panel)
-            target = to_temperature(self.room_regs[ROOM_MANUAL_TEMP])
-        return target if self.min_temp <= target <= self.max_temp else None
+        # With the room or its zone off on the panel, the target in use (x208) is 10 °C
+        manual = self._zone_off or regs[ROOM_MODE] in (ROOM_MODE_OFF, ROOM_MODE_MANUAL)
+        setpoint = to_temperature(regs[ROOM_MANUAL_TEMP if manual else ROOM_TARGET_TEMP])
+        return setpoint if self.min_temp <= setpoint <= self.max_temp else None
 
     @property
     def hvac_mode(self) -> HVACMode:
         mode = self.room_regs[ROOM_MODE]
-        zone = self.zone_regs
-        if mode == ROOM_MODE_OFF or (zone is not None and zone[ZONE_MODE] == ZONE_MODE_OFF):
+        if mode == ROOM_MODE_OFF or self._zone_off:
             return HVACMode.OFF
         # The manual temperature (x210), as the coordinator checks: the target in use (x208)
         # lags a season change by one poll
@@ -138,14 +140,12 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         mode = self.room_regs[ROOM_MODE]
-        zone = self.zone_regs
         off_by = None  # why the room is off: the climate state alone does not tell
-        if zone is not None and zone[ZONE_MODE] == ZONE_MODE_OFF:
+        if self._zone_off:
             off_by = "zone"
-        elif mode == ROOM_MODE_OFF:
-            off_by = "panel"
         elif self.hvac_mode == HVACMode.OFF:
-            off_by = "home_assistant"
+            ours = mode == ROOM_MODE_MANUAL and self.room.key in self.coordinator.off_rooms
+            off_by = "home_assistant" if ours else "panel"
         return {
             "room_mode": ROOM_MODE_NAMES.get(mode, str(mode)),
             "off_by": off_by,
@@ -166,30 +166,52 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
 
     def _check_zone_on(self) -> None:
         """Refuse to turn the room on while its zone is off: it would stay off silently."""
-        zone = self.zone_regs
-        if zone is not None and zone[ZONE_MODE] == ZONE_MODE_OFF:
+        if self._zone_off:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="zone_off")
+
+    def _check_season_known(self) -> None:
+        """Refuse to write a temperature blindly: OFF could mean cooling to 10 °C."""
+        if self.zone_regs is None:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="zone_unavailable")
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Switch between the weekly program and manual mode."""
         if hvac_mode != HVACMode.OFF:
             self._check_zone_on()
+        coordinator, key = self.coordinator, self.room.key
+        before_off = coordinator.setpoints.get(key, {})
         if hvac_mode == HVACMode.AUTO:
-            await self.coordinator.async_write(
+            setpoint = before_off.get(self._manual_hvac_mode)
+            if key in coordinator.off_rooms and setpoint is not None:
+                # Else the panel keeps the OFF temperature for the next time it goes to manual
+                await coordinator.client_write(
+                    room_address(self.room.module, self.room.index, ROOM_MANUAL_TEMP),
+                    from_temperature(setpoint),
+                )
+            await coordinator.async_write(
                 room_address(self.room.module, self.room.index, ROOM_MODE), ROOM_MODE_AUTO
             )
         elif hvac_mode in (HVACMode.HEAT, HVACMode.COOL):
-            before_off = self.coordinator.setpoints.get(self.room.key, {})
-            target = self._setpoint or before_off.get(hvac_mode)
+            target = self._setpoint(self.room_regs) or before_off.get(hvac_mode)
             if target is None:
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_setpoint")
             await self._async_set_manual(target)
         elif hvac_mode == HVACMode.OFF:
-            setback = self._setback
-            await self._async_set_manual(setback)
-            # Only now: a poll already running when the write began would not see it and forget the room
-            self.coordinator.off_rooms[self.room.key] = setback
-            self.coordinator.save_rooms()
+            self._check_season_known()
+            # OFF overwrites the setpoint on the panel. Read it now: it may have changed since the poll
+            regs = await coordinator.client_read(
+                room_address(self.room.module, self.room.index), ROOM_BLOCK_LEN
+            )
+            if (setpoint := self._setpoint(regs)) is not None:
+                season = coordinator.setpoints.setdefault(key, {})
+                season[self._manual_hvac_mode.value] = setpoint
+            coordinator.off_rooms[key] = setback = self._setback
+            coordinator.save_rooms()
+            coordinator.switching_off.add(key)
+            try:
+                await self._async_set_manual(setback)
+            finally:  # if a write failed, the next poll forgets a room that is not off
+                coordinator.switching_off.discard(key)
 
     async def async_turn_on(self) -> None:
         await self.async_set_hvac_mode(HVACMode.AUTO)
@@ -198,14 +220,7 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
         await self.async_set_hvac_mode(HVACMode.OFF)
 
     async def _async_set_manual(self, temperature: float) -> None:
-        if self.zone_regs is None:
-            # Without the zone the season is unknown: OFF could mean cooling to 10 °C.
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="zone_unavailable")
-        if temperature == self._setback and (setpoint := self._setpoint) is not None:
-            # OFF overwrites the setpoint on the panel: keep it to come back to
-            season = self.coordinator.setpoints.setdefault(self.room.key, {})
-            season[self._manual_hvac_mode.value] = setpoint
-            self.coordinator.save_rooms()
+        self._check_season_known()
         await self.coordinator.client_write(
             room_address(self.room.module, self.room.index, ROOM_MANUAL_TEMP),
             from_temperature(temperature),

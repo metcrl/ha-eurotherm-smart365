@@ -62,6 +62,14 @@ def room_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, dict]]:
     return Store(hass, 1, f"{DOMAIN}.{entry_id}")
 
 
+def _write_failed(err: Smart365Error) -> HomeAssistantError:
+    return HomeAssistantError(
+        translation_domain=DOMAIN,
+        translation_key="write_failed",
+        translation_placeholders={"error": str(err)},
+    )
+
+
 @dataclass(frozen=True)
 class Room:
     """A room discovered on the system."""
@@ -138,6 +146,8 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
         self._store = room_store(hass, entry.entry_id)
         # Rooms switched off from Home Assistant: the OFF temperature it wrote, by room key
         self.off_rooms: dict[str, float] = {}
+        # Rooms whose OFF is being written: a poll may have read them just before it
+        self.switching_off: set[str] = set()
         # Setpoint each room had before OFF, by room key and season (HVAC mode)
         self.setpoints: dict[str, dict[str, float]] = {}
 
@@ -228,7 +238,9 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
         for room in self.topology.rooms:
             zone_regs = data.zones.get(room.zone)
             room_regs = data.rooms.get(room.key)
-            if room.key not in self.off_rooms or zone_regs is None or room_regs is None:
+            if zone_regs is None or room_regs is None:
+                continue
+            if room.key not in self.off_rooms or room.key in self.switching_off:
                 continue
             manual = to_temperature(room_regs[ROOM_MANUAL_TEMP])
             if room_regs[ROOM_MODE] == ROOM_MODE_AUTO or manual != self.off_rooms[room.key]:
@@ -260,17 +272,20 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
         else:
             self._unreadable.discard(address)
 
+    async def client_read(self, address: int, count: int) -> list[int]:
+        """Read registers for a command, with an error the user can read."""
+        try:
+            return await self.client.read_registers(address, count)
+        except Smart365Error as err:
+            raise _write_failed(err) from err
+
     async def client_write(self, address: int, value: int, verify: bool = True) -> None:
         """Write a register without refreshing, reading it back unless verify is False."""
         try:
             await self.client.write_register(address, value)
-            actual = (await self.client.read_registers(address, 1))[0] if verify else value
         except Smart365Error as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="write_failed",
-                translation_placeholders={"error": str(err)},
-            ) from err
+            raise _write_failed(err) from err
+        actual = (await self.client_read(address, 1))[0] if verify else value
         if actual != value:
             # e.g. zone off or air boost ignored, or a temperature clamped by the panel
             raise HomeAssistantError(

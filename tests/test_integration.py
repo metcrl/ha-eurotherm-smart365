@@ -682,8 +682,8 @@ async def test_group_command_shares_polls(hass: HomeAssistant, device: FakeSmart
     device.requests = 0
     await hass.services.async_call("climate", "turn_off", {"entity_id": "all"}, blocking=True)
     assert all(state.state == HVACMode.OFF for state in hass.states.async_all("climate"))
-    # 6 rooms x (2 writes + 2 read-backs), and polls of 9 reads shared by all of them
-    polls = (device.requests - 6 * 4) / 9
+    # 6 rooms x (1 read + 2 writes + 2 read-backs), and polls of 9 reads shared by all of them
+    polls = (device.requests - 6 * 5) / 9
     assert polls <= 3, polls
 
 
@@ -725,6 +725,42 @@ async def test_off_and_back_restores_the_panel_setpoint(
     await entry.runtime_data.async_refresh()
     await set_mode(hass, "heat")
     assert device.registers[1210] == 225
+
+
+async def test_off_then_auto_gives_the_panel_its_setpoint_back(
+    hass: HomeAssistant, device: FakeSmart365
+) -> None:
+    entry = await setup(hass, device)
+    device.registers.update({1209: 2, 1210: 225})
+    await entry.runtime_data.async_refresh()
+    device.registers[1210] = 230  # changed on the panel after the last poll
+    await set_mode(hass, "off")
+    device.writes.clear()
+    await set_mode(hass, "auto")
+    assert device.writes == [(1210, 230), (1209, 1)]
+    assert entry.runtime_data.off_rooms == {}
+
+
+async def test_off_by_panel_for_an_off_temperature_set_there(
+    hass: HomeAssistant, device: FakeSmart365
+) -> None:
+    device.registers.update({1209: 2, 1210: 100})
+    await setup(hass, device)
+    state = hass.states.get("climate.module_1_room_1")
+    assert state.state == HVACMode.OFF and state.attributes["off_by"] == "panel"
+
+
+async def test_poll_running_during_off_does_not_forget_the_room(
+    hass: HomeAssistant, device: FakeSmart365
+) -> None:
+    coordinator = (await setup(hass, device)).runtime_data
+    device.delay = 0.02
+    poll = hass.async_create_task(coordinator.async_refresh())
+    await asyncio.sleep(0.09)  # 9 reads: it has read room 1 (the third or fourth), not finished
+    await set_mode(hass, "off")
+    await poll
+    assert coordinator.off_rooms == {"0_0": 10.0}
+    assert hass.states.get("climate.module_1_room_1").attributes["off_by"] == "home_assistant"
 
 
 async def test_mistyped_address_is_a_connection_error(
