@@ -259,7 +259,7 @@ async def test_outdoor_input_and_rediscover(hass: HomeAssistant, device: FakeSma
     (number_id,) = flow_sensors(hass, "outdoor_temperature_input")
     assert registry.async_get(number_id).disabled
     (button_id,) = flow_sensors(hass, "rediscover")
-    device.registers[1200 + 400 * 6 + 3] = 1  # a seventh room appears
+    device.registers.update({1142: 7, 3603: 1, 3605: 200})  # a seventh room appears
     await hass.services.async_call("button", "press", {"entity_id": button_id}, blocking=True)
     await hass.async_block_till_done()
     assert len(hass.states.async_entity_ids("climate")) == 7
