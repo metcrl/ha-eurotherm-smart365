@@ -1,5 +1,12 @@
 # Modifiche
 
+## 0.2.5 (29 dicembre 2026)
+
+- Al cambio di stagione l'integrazione sposta solo le stanze spente da Home Assistant. Prima spostava qualsiasi stanza in manuale a 10 o 35 °C, anche se quella temperatura l'avevi scelta tu dal pannello o dall'app.
+- La temperatura che una stanza aveva prima dello spento resta memorizzata anche se Home Assistant si riavvia, ed è quella che torna quando la riaccendi. Vale anche per le stanze che seguivano il programma.
+- Se quella temperatura non si conosce, Home Assistant chiede di impostarne una invece di mettere 20 °C (25 °C in raffrescamento).
+- **Per chi aggiorna con stanze già spente da Home Assistant**: restano spente, ma la prima volta vanno riaccese scegliendo una temperatura. Se la stagione cambia prima, controllale a mano.
+
 ## 0.2.4 (22 dicembre 2026)
 
 - Se il pannello non risponde per un solo ciclo (30 secondi), le entità restano con gli ultimi valori invece di diventare non disponibili. Diventano non disponibili solo se fallisce anche il ciclo dopo. Un pannello di un tester lo faceva una ventina di volte a settimana, di sera e di notte.

@@ -221,6 +221,9 @@
     "zone_off": {
       "message": "The zone of this room is off. Turn the zone on first from its Mode select."
     },
+    "no_setpoint": {
+      "message": "The temperature this room had before it was switched off is not known. Set a temperature: the room turns on with it."
+    },
     "zone_unavailable": {
       "message": "The zone of this room cannot be read right now, so its season is unknown. Try again in a minute."
     }

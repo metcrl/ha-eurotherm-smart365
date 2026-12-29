@@ -221,6 +221,9 @@
     "zone_off": {
       "message": "La zona di questa stanza è spenta. Accendi prima la zona dal suo selettore Modalità."
     },
+    "no_setpoint": {
+      "message": "Non si sa che temperatura avesse questa stanza prima di essere spenta. Imposta una temperatura: la stanza si accende con quella."
+    },
     "zone_unavailable": {
       "message": "Al momento non si riesce a leggere la zona di questa stanza, quindi la stagione non è nota. Riprova tra un minuto."
     }

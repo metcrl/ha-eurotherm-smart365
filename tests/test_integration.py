@@ -39,6 +39,14 @@ async def setup(hass: HomeAssistant, device: FakeSmart365) -> MockConfigEntry:
     return entry
 
 
+async def set_mode(hass: HomeAssistant, hvac_mode: str) -> None:
+    """Set the mode of room 1."""
+    await hass.services.async_call(
+        "climate", "set_hvac_mode",
+        {"entity_id": "climate.module_1_room_1", "hvac_mode": hvac_mode}, blocking=True,
+    )
+
+
 async def test_config_flow(hass: HomeAssistant, device: FakeSmart365) -> None:
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
@@ -192,7 +200,7 @@ async def test_pseudo_off_and_back(hass: HomeAssistant, device: FakeSmart365) ->
         "climate", "set_hvac_mode",
         {"entity_id": "climate.module_1_room_1", "hvac_mode": "heat"}, blocking=True,
     )
-    # No manual setpoint remembered yet: falls back to 20 °C
+    # Back to the 20 °C it had in the program
     assert device.writes == [(1210, 200), (1209, 2)]
 
     device.writes.clear()
@@ -281,13 +289,22 @@ async def test_season_changed_on_panel_keeps_off_rooms_off(
     hass: HomeAssistant, device: FakeSmart365
 ) -> None:
     entry = await setup(hass, device)
-    device.registers[1209] = 2  # stanza 1 left in manual at 10 °C (emulated OFF)
-    device.registers[1208] = device.registers[1210] = 100
+    await set_mode(hass, "off")
+    device.registers.update({1609: 2, 1610: 100})  # room 2: 10 °C manual chosen on the panel
     await entry.runtime_data.async_refresh()
     device.writes.clear()
     device.registers[101] = 0  # the season is switched from the panel, not from HA
     await entry.runtime_data.async_refresh()
-    assert device.writes == [(1210, 350)]
+    assert device.writes == [(1210, 350)]  # room 2 is left alone
+
+    # Taken over on the panel, then set there to an OFF temperature: no longer ours to move
+    for manual in (240, 350):
+        device.registers[1210] = manual
+        await entry.runtime_data.async_refresh()
+    device.writes.clear()
+    device.registers[101] = 1
+    await entry.runtime_data.async_refresh()
+    assert device.writes == []
 
 
 async def test_set_temperature_with_off_turns_off(hass: HomeAssistant, device: FakeSmart365) -> None:
@@ -387,11 +404,38 @@ async def test_real_panel_dump(hass: HomeAssistant, socket_enabled) -> None:
 
 
 async def test_season_changed_while_ha_was_down(hass: HomeAssistant, device: FakeSmart365) -> None:
+    entry = await setup(hass, device)
+    device.registers.update({1209: 2, 1210: 225})
+    await entry.runtime_data.async_refresh()
+    await set_mode(hass, "off")
+    await hass.config_entries.async_unload(entry.entry_id)
+    device.writes.clear()
     device.registers[101] = 0  # already cooling when HA starts
-    device.registers[1209] = 2  # stanza 1 still in manual at the heating OFF temperature
-    device.registers[1208] = device.registers[1210] = 100
-    await setup(hass, device)
+    assert await hass.config_entries.async_setup(entry.entry_id)
     assert device.writes == [(1210, 350)]
+
+    # No cooling setpoint is known: ask for one instead of guessing
+    with pytest.raises(HomeAssistantError) as err:
+        await set_mode(hass, "cool")
+    assert err.value.translation_key == "no_setpoint"
+    assert device.writes == [(1210, 350)]
+    # Back in heating, after the restart, the setpoint is the one before OFF
+    device.registers[101] = 1
+    await entry.runtime_data.async_refresh()
+    await set_mode(hass, "heat")
+    assert device.registers[1210] == 225
+
+
+async def test_removing_the_entry_deletes_its_store(
+    hass: HomeAssistant, device: FakeSmart365, hass_storage: dict
+) -> None:
+    entry = await setup(hass, device)
+    await set_mode(hass, "off")
+    await hass.config_entries.async_unload(entry.entry_id)
+    key = f"{DOMAIN}.{entry.entry_id}"
+    assert hass_storage[key]["data"] == {"off_rooms": {"0_0": 10.0}, "setpoints": {"0_0": {"heat": 20.0}}}
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert key not in hass_storage
 
 
 async def test_zone_count_is_capped(hass: HomeAssistant, device: FakeSmart365) -> None:
@@ -661,28 +705,25 @@ async def test_off_and_back_restores_the_panel_setpoint(
     hass: HomeAssistant, device: FakeSmart365
 ) -> None:
     entry = await setup(hass, device)
-    room = {"entity_id": "climate.module_1_room_1"}
-
-    async def mode(hvac_mode: str) -> None:
-        await hass.services.async_call(
-            "climate", "set_hvac_mode", {**room, "hvac_mode": hvac_mode}, blocking=True
-        )
 
     device.registers.update({1209: 2, 1210: 225})  # 22.5 °C manual, set on the panel
     await entry.runtime_data.async_refresh()
-    await mode("off")
-    await mode("off")  # twice: the OFF temperature must not replace the remembered one
-    await mode("heat")
+    await set_mode(hass, "off")
+    await set_mode(hass, "off")  # twice: the OFF temperature must not replace the remembered one
+    await set_mode(hass, "heat")
     assert device.registers[1210] == 225
 
     # Each season keeps its own: a summer 27 °C must not become a heating setpoint
     device.registers[101] = 0
     await entry.runtime_data.async_refresh()
-    await hass.services.async_call("climate", "set_temperature", {**room, "temperature": 27}, blocking=True)
-    await mode("off")
+    await hass.services.async_call(
+        "climate", "set_temperature",
+        {"entity_id": "climate.module_1_room_1", "temperature": 27}, blocking=True,
+    )
+    await set_mode(hass, "off")
     device.registers[101] = 1
     await entry.runtime_data.async_refresh()
-    await mode("heat")
+    await set_mode(hass, "heat")
     assert device.registers[1210] == 225
 
 

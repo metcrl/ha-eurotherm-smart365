@@ -10,6 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
@@ -27,6 +28,7 @@ from .const import (
     REG_OUTDOOR_TEMP,
     ROOM_MANUAL_TEMP,
     ROOM_MODE,
+    ROOM_MODE_AUTO,
     ROOM_MODE_MANUAL,
     ROOM_BLOCK_LEN,
     ROOM_SENSOR_TYPE,
@@ -53,6 +55,11 @@ from .modbus import Smart365Client, Smart365Error, Smart365ModbusException
 _LOGGER = logging.getLogger(__name__)
 
 type Smart365ConfigEntry = ConfigEntry[Smart365Coordinator]
+
+
+def room_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, dict]]:
+    """What must survive a restart about the rooms switched off from Home Assistant."""
+    return Store(hass, 1, f"{DOMAIN}.{entry_id}")
 
 
 @dataclass(frozen=True)
@@ -128,8 +135,27 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
         # Polls started by async_write, counted to tell a writer whether one began after it
         self._poll_lock = asyncio.Lock()
         self._write_polls = 0
+        self._store = room_store(hass, entry.entry_id)
+        # Rooms switched off from Home Assistant: the OFF temperature it wrote, by room key
+        self.off_rooms: dict[str, float] = {}
+        # Setpoint each room had before OFF, by room key and season (HVAC mode)
+        self.setpoints: dict[str, dict[str, float]] = {}
+
+    def _stored(self) -> dict[str, dict]:
+        return {"off_rooms": self.off_rooms, "setpoints": self.setpoints}
+
+    def save_rooms(self) -> None:
+        """Save soon: a command on many rooms writes the file once."""
+        self._store.async_delay_save(self._stored, 1)
+
+    async def async_close(self) -> None:
+        """Save now, as a reload reads the file at once, and close the connection."""
+        await self._store.async_save(self._stored())
+        await self.client.close()
 
     async def _async_setup(self) -> None:
+        if stored := await self._store.async_load():
+            self.off_rooms, self.setpoints = stored["off_rooms"], stored["setpoints"]
         try:
             self.topology = await discover(self.client)
         except Smart365Error as err:
@@ -192,20 +218,25 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
         return self.topology.zone_base.get(zone, zone_address(zone)) + field
 
     async def _keep_off_rooms_off(self, data: Smart365Data) -> None:
-        """Move rooms emulating OFF to the current season's OFF temperature.
+        """Move rooms switched off from HA to the current season's OFF temperature.
 
         Otherwise, after a season change made anywhere (HA, panel, app), a room
         left at 10 °C would be cooled to 10 °C, or one at 35 °C heated to 35 °C.
         Checked on every poll, so a change made while HA was down is caught too.
+        A room someone has since changed elsewhere is no longer ours: forget it.
         """
         for room in self.topology.rooms:
             zone_regs = data.zones.get(room.zone)
             room_regs = data.rooms.get(room.key)
-            if zone_regs is None or room_regs is None or room_regs[ROOM_MODE] != ROOM_MODE_MANUAL:
+            if room.key not in self.off_rooms or zone_regs is None or room_regs is None:
+                continue
+            manual = to_temperature(room_regs[ROOM_MANUAL_TEMP])
+            if room_regs[ROOM_MODE] == ROOM_MODE_AUTO or manual != self.off_rooms[room.key]:
+                del self.off_rooms[room.key]
+                self.save_rooms()
                 continue
             setback = SETBACK.get(zone_regs[ZONE_OPERATIVE_MODE])
-            manual = to_temperature(room_regs[ROOM_MANUAL_TEMP])
-            if setback is None or manual == setback or manual not in SETBACK.values():
+            if setback in (None, manual) or room_regs[ROOM_MODE] != ROOM_MODE_MANUAL:
                 continue
             address = room_address(room.module, room.index, ROOM_MANUAL_TEMP)
             try:
@@ -215,6 +246,8 @@ class Smart365Coordinator(DataUpdateCoordinator[Smart365Data]):
                                 room.module + 1, room.index + 1, err)
             else:
                 room_regs[ROOM_MANUAL_TEMP] = from_temperature(setback)  # shown OFF at once
+                self.off_rooms[room.key] = setback
+                self.save_rooms()
 
     async def _read_block(self, store: dict, key: object, address: int, count: int) -> None:
         """Read a block; a Modbus exception only makes that block unavailable."""

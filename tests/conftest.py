@@ -21,6 +21,11 @@ async def device(socket_enabled) -> AsyncGenerator[FakeSmart365]:
 
 
 @pytest.fixture(autouse=True)
+def storage(hass_storage: dict) -> None:
+    """Keep the saved rooms in memory, not in the test package's folder."""
+
+
+@pytest.fixture(autouse=True)
 def no_deprecated_api(caplog: pytest.LogCaptureFixture):
     """Fail when Home Assistant reports this integration using a deprecated API.
 

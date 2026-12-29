@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
 
 from .const import CONF_UNIT_ID, DOMAIN, MANUFACTURER, MODEL
-from .coordinator import Smart365ConfigEntry, Smart365Coordinator
+from .coordinator import Smart365ConfigEntry, Smart365Coordinator, room_store
 from .modbus import Smart365Client
 
 PLATFORMS = [
@@ -65,10 +65,15 @@ async def async_unload_entry(hass: HomeAssistant, entry: Smart365ConfigEntry) ->
     """Unload a config entry."""
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
-        await entry.runtime_data.client.close()
+        await entry.runtime_data.async_close()
         # Discovery runs again on the next setup and recreates it if still true.
         ir.async_delete_issue(hass, DOMAIN, f"zone_address_{entry.entry_id}")
     return unloaded
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: Smart365ConfigEntry) -> None:
+    """Delete what was saved about the rooms."""
+    await room_store(hass, entry.entry_id).async_remove()
 
 
 async def async_remove_config_entry_device(

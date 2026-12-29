@@ -28,7 +28,7 @@ Le stanze compaiono come "Modulo 1 stanza 1", "Modulo 1 stanza 2"… Confronta l
 - **Pannello e moduli**: temperatura esterna, temperatura dell'acqua di mandata, errori dei sensori.
 - **VMC e deumidificatori** (software 1.14): accensione di ricambio aria, deumidificazione, integrazione e sanificazione, velocità, temperature e allarmi.
 
-**Spento** su una stanza: il pannello non ha uno spento per la singola stanza, quindi l'integrazione la mette in manuale a 10 °C in riscaldamento, come fa il pannello con le stanze spente, e a 35 °C in raffrescamento. Quando la riaccendi riprende la temperatura che aveva.
+**Spento** su una stanza: il pannello non ha uno spento per la singola stanza, quindi l'integrazione la mette in manuale a 10 °C in riscaldamento, come fa il pannello con le stanze spente, e a 35 °C in raffrescamento. Quando la riaccendi riprende la temperatura che aveva, anche dopo un riavvio di Home Assistant; se non la conosce, ti chiede di impostarla.
 
 Dopo aver aggiunto stanze o aggiornato il pannello, premi **Riscopri zone e stanze** sul dispositivo del pannello.
 

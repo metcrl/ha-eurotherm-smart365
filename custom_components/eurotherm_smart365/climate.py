@@ -40,9 +40,6 @@ from .const import (
 from .coordinator import Room, Smart365ConfigEntry, Smart365Coordinator
 from .entity import Smart365RoomEntity
 
-# Used to leave the emulated OFF when no manual setpoint is remembered.
-RESTORE_TEMPERATURE = {HVACMode.HEAT: 20.0, HVACMode.COOL: 25.0}
-
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -79,8 +76,6 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
 
     def __init__(self, coordinator: Smart365Coordinator, room: Room) -> None:
         super().__init__(coordinator, room, "climate")
-        # Manual setpoint of each season, to leave OFF; in memory only: lost on restart
-        self._last_manual: dict[HVACMode, float] = {}
 
     @property
     def _manual_hvac_mode(self) -> HVACMode:
@@ -111,6 +106,15 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
         if self.room_regs[ROOM_MODE] == ROOM_MODE_MANUAL:
             return to_temperature(self.room_regs[ROOM_MANUAL_TEMP])
         return to_temperature(self.room_regs[ROOM_TARGET_TEMP])
+
+    @property
+    def _setpoint(self) -> float | None:
+        """Setpoint the room has or, if off, the one the panel keeps; None if that is an OFF one."""
+        target = self.native_target_temperature
+        if self.hvac_mode == HVACMode.OFF:
+            # The target in use is the OFF one (10 °C for a room or zone switched off on the panel)
+            target = to_temperature(self.room_regs[ROOM_MANUAL_TEMP])
+        return target if self.min_temp <= target <= self.max_temp else None
 
     @property
     def hvac_mode(self) -> HVACMode:
@@ -175,22 +179,17 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
                 room_address(self.room.module, self.room.index, ROOM_MODE), ROOM_MODE_AUTO
             )
         elif hvac_mode in (HVACMode.HEAT, HVACMode.COOL):
-            target = self.native_target_temperature
-            if self.hvac_mode == HVACMode.OFF:
-                # Leaving OFF: the target in use is the OFF one (10/35 °C emulated, 10 °C for a
-                # room switched off on the panel). Take the manual setpoint the panel keeps,
-                # unless it is the emulated OFF itself.
-                manual = to_temperature(self.room_regs[ROOM_MANUAL_TEMP])
-                target = manual if self.min_temp <= manual <= self.max_temp else None
-            if target is None or not self.min_temp <= target <= self.max_temp:
-                target = self._last_manual.get(hvac_mode, RESTORE_TEMPERATURE[hvac_mode])
+            before_off = self.coordinator.setpoints.get(self.room.key, {})
+            target = self._setpoint or before_off.get(hvac_mode)
+            if target is None:
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_setpoint")
             await self._async_set_manual(target)
         elif hvac_mode == HVACMode.OFF:
-            manual = to_temperature(self.room_regs[ROOM_MANUAL_TEMP])
-            # OFF overwrites it, and it may have been set on the panel
-            if self.room_regs[ROOM_MODE] == ROOM_MODE_MANUAL and manual != self._setback:
-                self._last_manual[self._manual_hvac_mode] = manual
-            await self._async_set_manual(self._setback)
+            setback = self._setback
+            await self._async_set_manual(setback)
+            # Only now: a poll already running when the write began would not see it and forget the room
+            self.coordinator.off_rooms[self.room.key] = setback
+            self.coordinator.save_rooms()
 
     async def async_turn_on(self) -> None:
         await self.async_set_hvac_mode(HVACMode.AUTO)
@@ -198,17 +197,19 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
     async def async_turn_off(self) -> None:
         await self.async_set_hvac_mode(HVACMode.OFF)
 
-    async def _async_set_manual(self, temperature: float | None) -> None:
+    async def _async_set_manual(self, temperature: float) -> None:
         if self.zone_regs is None:
             # Without the zone the season is unknown: OFF could mean cooling to 10 °C.
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="zone_unavailable")
-        if temperature is not None:
-            if temperature != self._setback:
-                self._last_manual[self._manual_hvac_mode] = temperature
-            await self.coordinator.client_write(
-                room_address(self.room.module, self.room.index, ROOM_MANUAL_TEMP),
-                from_temperature(temperature),
-            )
+        if temperature == self._setback and (setpoint := self._setpoint) is not None:
+            # OFF overwrites the setpoint on the panel: keep it to come back to
+            season = self.coordinator.setpoints.setdefault(self.room.key, {})
+            season[self._manual_hvac_mode.value] = setpoint
+            self.coordinator.save_rooms()
+        await self.coordinator.client_write(
+            room_address(self.room.module, self.room.index, ROOM_MANUAL_TEMP),
+            from_temperature(temperature),
+        )
         await self.coordinator.async_write(
             room_address(self.room.module, self.room.index, ROOM_MODE), ROOM_MODE_MANUAL
         )
