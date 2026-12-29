@@ -32,6 +32,7 @@ from .const import (
     ROOM_MODE_MANUAL,
     ROOM_BLOCK_LEN,
     ROOM_SENSOR_TYPE,
+    ROOM_TEMP,
     ROOM_ZONE_ID,
     ROOMS_PER_MODULE,
     SETBACK,
@@ -365,6 +366,8 @@ async def discover(client: Smart365Client) -> Topology:
             Room(module, index, regs[ROOM_ZONE_ID], regs[ROOM_SENSOR_TYPE])
             for index, regs in readable.items()
             if regs[ROOM_SENSOR_TYPE] != 0
+            # A real panel left a sensor type in a slot past its sensor count, reading 0 °C
+            and not (0 < num_sensors <= index and regs[ROOM_TEMP] == 0)
         ]
         if not found:
             # Fall back on the sensor count when sensor types are not reported.

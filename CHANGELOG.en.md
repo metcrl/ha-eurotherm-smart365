@@ -2,6 +2,11 @@
 
 [Italiano](CHANGELOG.md) | **English**
 
+## 0.2.7 (in preparation)
+
+- A room that does not exist, reading 0 °C, no longer appears when the panel leaves a sensor type in an empty slot of a module. In that case the rooms served by the air units could be wrong too. If you already have such a room, you can delete its device from Home Assistant after updating. Reported by a tester with a real panel.
+- A note on 0.2.6: when a room goes to Auto, some panels set the manual temperature to 20 °C by themselves. In that case the previous one is not kept, but neither is the 10 °C used for "off".
+
 ## 0.2.6 (29 December 2026)
 
 - When you switch a room that was turned off from Home Assistant back to Auto, the panel also gets back its previous manual temperature. Before, it kept the 10 °C used for "off", and choosing Manual on the panel later made the room go cold.

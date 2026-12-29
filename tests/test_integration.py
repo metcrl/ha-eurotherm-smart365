@@ -448,6 +448,31 @@ async def test_zone_count_is_capped(hass: HomeAssistant, device: FakeSmart365) -
     assert len([e for e in hass.states.async_entity_ids("select") if e.endswith("_mode")]) == 8
 
 
+@pytest.mark.parametrize(("temperature", "rooms"), [(0, 6), (195, 7)])
+async def test_empty_slot_with_a_sensor_type_is_not_a_room(
+    hass: HomeAssistant, device: FakeSmart365, temperature: int, rooms: int
+) -> None:
+    """Seen on a real panel: a type past the 6 sensors declared, with no measurements."""
+    device.registers.update({3603: 2, 3605: temperature})
+    await setup(hass, device)
+    assert len(hass.states.async_entity_ids("climate")) == rooms
+
+
+async def test_off_while_the_zone_is_off_keeps_the_manual_setpoint(
+    hass: HomeAssistant, device: FakeSmart365
+) -> None:
+    # As a real panel with its zone off: target in use 10 °C, manual temperature kept
+    device.registers.update({102: 1, 1208: 100, 1209: 2, 1210: 215})
+    entry = await setup(hass, device)
+    assert hass.states.get("climate.module_1_room_1").attributes["off_by"] == "zone"
+    await set_mode(hass, "off")
+    device.registers[102] = 0
+    await entry.runtime_data.async_refresh()
+    assert hass.states.get("climate.module_1_room_1").attributes["off_by"] == "home_assistant"
+    await set_mode(hass, "heat")
+    assert device.registers[1210] == 215
+
+
 async def test_fallback_skips_unreadable_room(hass: HomeAssistant, device: FakeSmart365) -> None:
     for room in range(6):
         device.registers[1203 + 400 * room] = 0  # sensor types not reported

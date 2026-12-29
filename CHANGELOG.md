@@ -2,6 +2,11 @@
 
 **Italiano** | [English](CHANGELOG.en.md)
 
+## 0.2.7 (in preparazione)
+
+- Non compare più una stanza inesistente, con temperatura a 0 °C, quando il pannello lascia un tipo di sensore in un posto vuoto del modulo. In quel caso potevano risultare sbagliate anche le stanze servite dalle unità aria. Se hai già una stanza così, dopo l'aggiornamento puoi eliminare il suo dispositivo da Home Assistant. Segnalato da un tester con un pannello vero.
+- Precisazione sulla 0.2.6: passando ad Automatico, alcuni pannelli impostano da soli la temperatura manuale a 20 °C. In quel caso non resta quella di prima, ma nemmeno i 10 °C dello spento.
+
 ## 0.2.6 (29 dicembre 2026)
 
 - Riportando in Automatico una stanza spenta da Home Assistant, il pannello riprende anche la temperatura manuale di prima. Prima gli restavano i 10 °C dello spento, e scegliendo poi Manuale dal pannello la stanza si raffreddava.

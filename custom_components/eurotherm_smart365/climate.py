@@ -183,7 +183,8 @@ class Smart365Climate(Smart365RoomEntity, ClimateEntity):
         if hvac_mode == HVACMode.AUTO:
             setpoint = before_off.get(self._manual_hvac_mode)
             if key in coordinator.off_rooms and setpoint is not None:
-                # Else the panel keeps the OFF temperature for the next time it goes to manual
+                # Else the OFF temperature could stay as the manual one. A real panel sets its own
+                # (20 °C) when a room goes to AUTO; not known for every software version.
                 await coordinator.client_write(
                     room_address(self.room.module, self.room.index, ROOM_MANUAL_TEMP),
                     from_temperature(setpoint),
