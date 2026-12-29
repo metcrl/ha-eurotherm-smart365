@@ -1,29 +1,29 @@
-name: Prova su un impianto vero
-description: Racconta com'è andata l'integrazione sul tuo SmartComfort 365, anche se funziona tutto.
+name: Prova su un impianto vero / Real system report
+description: Racconta com'è andata l'integrazione sul tuo SmartComfort 365, anche se funziona tutto. / Tell us how the integration works on your SmartComfort 365, even if all is well.
 body:
   - type: input
     id: ha_version
     attributes:
-      label: Versione di Home Assistant
-      description: Impostazioni → Informazioni
+      label: Versione di Home Assistant / Home Assistant version
+      description: Impostazioni → Informazioni / Settings → About
       placeholder: "2026.12.1"
     validations:
       required: true
   - type: input
     id: system
     attributes:
-      label: Il tuo impianto
-      description: Quante zone, moduli (basi) e stanze ha, se lo sai.
-      placeholder: "2 zone, 1 modulo, 7 stanze"
+      label: Il tuo impianto / Your system
+      description: Quante zone, moduli (basi) e stanze ha, se lo sai. / How many zones, modules (bases) and rooms it has, if you know.
+      placeholder: "2 zone, 1 modulo, 7 stanze / 2 zones, 1 module, 7 rooms"
   - type: textarea
     id: result
     attributes:
-      label: Com'è andata
-      description: Cosa hai provato, cosa funziona e cosa no. Se qualcosa non va, cosa ti aspettavi.
+      label: Com'è andata / How it went
+      description: Cosa hai provato, cosa funziona e cosa no. Se qualcosa non va, cosa ti aspettavi. / What you tried, what works and what does not. If something is wrong, what you expected.
     validations:
       required: true
   - type: textarea
     id: files
     attributes:
-      label: Dati diagnostici e log
-      description: Trascina qui il file dei dati diagnostici (Dispositivi e servizi → Eurotherm Smart365 → ⋮ → Scarica dati diagnostici) ed eventualmente il log di debug.
+      label: Dati diagnostici e log / Diagnostics and logs
+      description: Trascina qui il file dei dati diagnostici (Dispositivi e servizi → Eurotherm Smart365 → ⋮ → Scarica dati diagnostici) ed eventualmente il log di debug. / Drop the diagnostics file here (Devices & services → Eurotherm Smart365 → ⋮ → Download diagnostics) and, if you have it, the debug log.

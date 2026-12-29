@@ -1,5 +1,7 @@
 # <img src="custom_components/eurotherm_smart365/brand/icon.png" width="48" align="absmiddle" alt=""> Eurotherm Smart365 per Home Assistant
 
+**Italiano** | [English](https://github.com/metcrl/ha-eurotherm-smart365/blob/main/README.en.md)
+
 Porta in Home Assistant l'impianto Eurotherm SmartComfort 365: riscaldamento e raffrescamento a pavimento, ricambio aria (VMC) e deumidificatori. Ogni stanza diventa un termostato che vedi e comandi da Home Assistant. Si collega al pannello nella rete di casa, senza cloud e senza l'app.
 
 ## Cosa serve
@@ -36,9 +38,9 @@ Dopo aver aggiunto stanze o aggiornato il pannello, premi **Riscopri zone e stan
 
 Apri una [segnalazione](https://github.com/metcrl/ha-eurotherm-smart365/issues/new/choose) e allega i **dati diagnostici**: Impostazioni → Dispositivi e servizi → Eurotherm Smart365 → menu ⋮ → **Scarica dati diagnostici**. Il file non contiene l'indirizzo IP né il numero di serie del pannello.
 
-Sono utili soprattutto i dati di chi ha **4 o più zone**, che nessun impianto vero ha ancora provato.
+Sono utili soprattutto i dati di chi ha **4 o più zone**: nessun impianto vero di quelle dimensioni è ancora stato provato.
 
-Le novità di ogni versione sono nel [CHANGELOG](CHANGELOG.md).
+Le novità di ogni versione sono nel [registro delle modifiche](CHANGELOG.md).
 
 ---
 

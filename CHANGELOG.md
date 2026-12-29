@@ -1,5 +1,7 @@
 # Modifiche
 
+**Italiano** | [English](CHANGELOG.en.md)
+
 ## 0.2.6 (29 dicembre 2026)
 
 - Riportando in Automatico una stanza spenta da Home Assistant, il pannello riprende anche la temperatura manuale di prima. Prima gli restavano i 10 °C dello spento, e scegliendo poi Manuale dal pannello la stanza si raffreddava.
@@ -79,7 +81,7 @@ Questa versione richiede **Home Assistant 2026.11** o successivo; la 0.1.1 funzi
 La Rev.09 del manuale (1 agosto 2026, software del pannello 1.14.0 o successivo) espone le unità aria. All'avvio l'integrazione controlla se il pannello ha i registri nuovi; i pannelli con software precedente restano come prima.
 
 - Un dispositivo per ogni unità aria (VMC, deumidificatore), fino a 8: interruttori ricambio aria, deumidificazione, integrazione e sanificazione, selettore velocità ventilatore (1-3), temperature ingresso acqua, uscita aria, aria esterna e aria di mandata, stagione, errore di comunicazione e allarme. Lo stato viene dal registro di ritorno dell'unità, il comando va al registro di comando. Le funzioni e le sonde che l'unità non ha (valore 32767) non creano entità.
-- Per ogni zona: interruttore Sospensione, soglia di deumidificazione in raffrescamento (5-90 %), offset di integrazione in riscaldamento e raffrescamento (0-7 °C). Soglia e offset sono attivi solo se c'è almeno un'unità aria.
+- Per ogni zona: interruttore Sospensione, soglia di deumidificazione in raffrescamento (5-90 %), offset di integrazione in riscaldamento e raffrescamento (0-0,7 °C). Soglia e offset sono attivi solo se c'è almeno un'unità aria.
 - Per ogni modulo: Richiesta energia, cioè l'uscita A13 che chiama caldaia o pompa di calore.
 - Per ogni stanza: Stanza più sfavorita, diagnostico e disattivato di default.
 - Il boost ricambio aria di zona non esiste più nella Rev.09: sui pannelli 1.14 lo sostituiscono i comandi delle unità aria.
@@ -99,7 +101,7 @@ La Rev.09 del manuale (1 agosto 2026, software del pannello 1.14.0 o successivo)
 ### Protocollo
 
 - L'integrazione segue la Rev.06 e la Rev.09 (1/08/2026, vedi sopra) del manuale Eurotherm *SmartComfort 365 Modbus interface for home automation* (29/08/2023), condivisa nella [discussione del forum inDomus](https://github.com/indomus/forum/discussions/1439). La 0.1.1 era scritta sulla Rev.05 (21/02/2022).
-- Tra le due revisioni, tutti i registri usati hanno lo stesso indirizzo e lo stesso significato. La Rev.06 aggiunge una tabella per ogni zona e per ogni modulo, dove la Rev.05 dava solo la regola dell'offset.
+- Tra la Rev.05 e la Rev.06, tutti i registri usati hanno lo stesso indirizzo e lo stesso significato. La Rev.06 aggiunge una tabella per ogni zona e per ogni modulo, dove la Rev.05 dava solo la regola dell'offset.
 - Quelle tabelle, dalla zona 4 alla 8, non rispettano l'offset di 130 (480, 510, 640, 770, 900 invece di 490, 620, 750, 880, 1010). Anche la Rev.09 ripete sia le tabelle sia la regola. All'avvio l'integrazione prova prima l'offset, poi la tabella, e tiene l'indirizzo in cui il registro Zone ID coincide con la zona.
 - La Rev.09 (1/08/2026) conferma il seriale nei registri 50 e 51 e dichiara gli indirizzi a base zero. Porta il massimo a 6 zone e 6 moduli e aggiunge i registri descritti sopra.
 
@@ -108,7 +110,7 @@ La Rev.09 del manuale (1 agosto 2026, software del pannello 1.14.0 o successivo)
 - Il codice usa solo le API di Home Assistant 2026.11: proprietà `native_*` del termostato e `via_device_id` per collegare i dispositivi. Le vecchie verranno rimosse in 2027.8 e 2027.11.
 - I test usano il pacchetto ufficiale `pytest-homeassistant`, che ha sostituito `pytest-homeassistant-custom-component`. La CI li esegue con Python 3.14 sulla versione minima (2026.11.0) e sull'ultima.
 - I test falliscono se Home Assistant segnala che l'integrazione usa un'API deprecata: HA lo scrive solo nel log, quindi prima passavano lo stesso. La CI pubblica il riepilogo di pytest e la versione di HA come annotazione.
-- I dati diagnostici scaricabili da Home Assistant contengono tutti i registri del pannello, comprese le tabelle zona della Rev.06, le unità aria e i registri nuovi della Rev.09. Se si salva la parte `registers` in `tests/fixtures/real_panel.json`, i test girano sui dati di un pannello vero.
+- I dati diagnostici scaricabili da Home Assistant contengono i registri del pannello, comprese le tabelle zona della Rev.06, le unità aria e i registri nuovi della Rev.09. Se si salva la parte `registers` in `tests/fixtures/real_panel.json`, i test girano sui dati di un pannello vero.
 - `tests/test_full_panel.py` simula un pannello completo costruito dalla mappa registri della Rev.09: 6 zone (con entrambi gli indirizzi possibili), 48 stanze e 8 posti per unità aria. Come un pannello vero rifiuta le scritture sui registri in sola lettura e i valori fuori dai limiti del manuale, e i registri di stato seguono i comandi.
 
 ## 0.1.1
